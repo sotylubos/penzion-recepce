@@ -300,7 +300,7 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .srow b{white-space:nowrap}
 .stot{display:flex;justify-content:space-between;align-items:center;background:#2B1B6B;color:#fff;border-radius:14px;padding:12px 16px;margin-top:8px;font-size:20px;font-weight:800}
 .stot b{font-size:28px;font-weight:900}
-.sedit{width:100%;margin-top:10px;color:#6C3CE9;white-space:normal;line-height:1.2}
+.sedit{width:100%;margin-top:10px;color:#fff;white-space:normal;line-height:1.2}
 /* ===== čistý mobil ===== */
 @media (max-width:600px){
  .top{padding:10px 12px 4px}.top h1{font-size:27px;line-height:1.1}.top small{font-size:14px}
@@ -951,7 +951,7 @@ function billSummary(g){
  var rows=Object.keys(PL).filter(function(k){return (g.bill[k]||0)>0&&lineSum(g,k)>0;}).map(function(k){return '<div class="srow"><span>'+PL[k][0]+'<small>'+g.bill[k]+' × '+pr(g,k)+' Kč</small></span><b>'+kc(lineSum(g,k))+'</b></div>';}).join('');
  var ex=(g.extra||[]).filter(function(x){return x.qty>0&&x.price>0;}).map(function(x){return '<div class="srow"><span>'+esc(x.name||'Další položka')+'<small>'+x.qty+' × '+x.price+' Kč</small></span><b>'+kc(x.qty*x.price)+'</b></div>';}).join('');
  return '<div class="psum"><div class="stit">Účet hosta</div>'+(rows+ex||'<div class="srow"><span>Zatím žádné položky</span></div>')+'<div class="stot"><span>Celkem</span><b data-total="'+g.id+'">'+kc(total(g))+'</b></div>'+
-  (g.paid?'':(ob?'':billBubbles(g))+'<button class="btn white sedit" data-a="tog" data-p="'+kb+'" data-d="0">'+(ob?'▲ Skrýt úpravy účtu':'✏ Upravit účet (počty, ceny, data)')+'</button>')+'</div>'+((ob&&!g.paid)?billBlock(g):'');
+  (g.paid?'':(ob?'':billBubbles(g))+'<button class="btn '+(ob?'teal':'orange')+' sedit" data-a="tog" data-p="'+kb+'" data-d="0">'+(ob?'▲ Skrýt úpravy účtu':'✏ Upravit účet (počty, ceny, data)')+'</button>')+'</div>'+((ob&&!g.paid)?billBlock(g):'');
 }
 function guestPayRow(g){
  return '<div class="gcard"><div class="grow"><button class="gtoggle" data-a="payOpen" data-p="'+g.id+'"><span class="av" style="background:'+grpColor(g.grp)+'">'+esc(initials(g.name))+'</span><span class="gtxt"><b>'+esc(dn(g.name))+'</b>'+(g.grp==='indiv'&&stayOfGuest(g)?'<small>'+rangeTxt(stayOfGuest(g).from,stayOfGuest(g).to)+' · '+persTxt(g.persons)+'</small>':'')+'</span>'+(g.paid?'<span class="tag" style="background:'+METHODS[g.paid][2]+';color:#1F2340">✓ '+METHODS[g.paid][0]+'</span>':'')+'<span class="pm">›</span></button></div></div>';
