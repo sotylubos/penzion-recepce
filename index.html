@@ -499,6 +499,7 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .tlt{position:absolute;top:0;bottom:0;background:rgba(255,194,26,.28);pointer-events:none}
 .tl{border:0;border-radius:7px;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:0 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;z-index:2;cursor:pointer;position:relative}
 .tl.sel{box-shadow:0 0 0 3px #1F2340;z-index:3}
+.tl.gh{color:#1F2340;border:2px dashed currentColor;background-clip:padding-box;opacity:.95}
 .tl::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
 /* vlastní výběr data */
 .dpo{position:fixed;inset:0;z-index:9999;background:rgba(31,35,64,.55);display:flex;align-items:center;justify-content:center;padding:12px}
@@ -1479,12 +1480,13 @@ function vRoomsTl(base){
    var k=0;while(k<ends.length&&ends[k]>s.from)k++;ends[k]=s.to;out.push({s:s,lane:k});
   });return {items:out,n:Math.max(1,ends.length)};
  }
- function bars(list,room){
+ function bars(list,room,ghost){
   var L=lanes(list);
   return L.items.map(function(x){
    var s=x.s,a=s.from<first?1:2*diffDays(first,s.from)+2,b=s.to>last?2*N+1:2*diffDays(first,s.to)+2;if(b<=a)b=a+1;
    var g=s.grp==='indiv'?G(s.guestId):null,lab=g?(g.last||g.name):grpName(s.grp);
-   return '<button class="tl'+(S.calSel===s.id?' sel':'')+'" data-a="selStay" data-p="'+s.id+'" aria-label="'+esc(stayName(s))+', '+rangeTxt(s.from,s.to)+'" title="'+esc(stayName(s))+' · '+rangeTxt(s.from,s.to)+'" style="grid-column:'+a+'/'+b+';grid-row:'+(x.lane+1)+';background:'+stayColor(s)+'">'+esc(lab)+'</button>';
+   var gh=ghost&&ghost[s.id],c=stayColor(s),bg=gh?'repeating-linear-gradient(135deg,'+c+'55 0 7px,#ffffffcc 7px 14px)':c;
+   return '<button class="tl'+(gh?' gh':'')+(S.calSel===s.id?' sel':'')+'" data-a="selStay" data-p="'+s.id+'" aria-label="'+esc(stayName(s))+', '+rangeTxt(s.from,s.to)+(gh?' (celý penzion)':'')+'" title="'+esc(stayName(s))+' · '+rangeTxt(s.from,s.to)+(gh?' · skupina nemá zvolené pokoje, bere se celý penzion':'')+'" style="grid-column:'+a+'/'+b+';grid-row:'+(x.lane+1)+';background:'+bg+(gh?';border-color:'+c:'')+'">'+esc(gh?'celý penzion · '+lab:lab)+'</button>';
   }).join('');
  }
  var todayI=(TODAY>=first&&TODAY<=last)?diffDays(first,TODAY):-1;
@@ -1498,15 +1500,16 @@ function vRoomsTl(base){
  ['A','B'].forEach(function(sec){
   h+='<div class="tlsec"><span>'+(sec==='A'?'Část A':'Část B (s kuchyňským koutem)')+'</span></div>';
   ROOMS.filter(function(r){return r.sec===sec;}).forEach(function(r){
-   var l=S.stays.filter(function(s){return inM(s)&&(s.rooms||[]).indexOf(r.id)>=0;});
-   var L=lanes(l);
-   h+='<div class="tlrow"><div class="tll"><b>'+esc(r.n)+'</b><small>'+bedsTxt(r.beds)+'</small></div><div class="tlg" '+gs+'>'+tm+bars(l,r.id)+'</div></div>';
+   var l=S.stays.filter(function(s){return inM(s)&&(s.rooms||[]).indexOf(r.id)>=0;}),gh={};
+   /* skupina bez zvolených pokojů = celý penzion: v pokoji ji vyznačíme šrafovaně, pokud tam není jiný host */
+   S.stays.filter(function(s){return s.grp!=='indiv'&&inM(s)&&!(s.rooms||[]).length;}).forEach(function(g){if(!l.some(function(q){return overlap(q,g);})){gh[g.id]=1;l=l.concat([g]);}});
+   h+='<div class="tlrow"><div class="tll"><b>'+esc(r.n)+'</b><small>'+bedsTxt(r.beds)+'</small></div><div class="tlg" '+gs+'>'+tm+bars(l,r.id,gh)+'</div></div>';
   });
  });
  var nor=S.stays.filter(function(s){return s.grp==='indiv'&&inM(s)&&!(s.rooms||[]).length;});
  h+='<div class="tlsec"><span>Individuálové bez pokoje'+(nor.length?' ('+nor.length+')':'')+'</span></div>'+(nor.length?row('bez pokoje','ťuknutím přidělíte',bars(nor)):'<div class="small" style="padding:6px 10px">Všichni individuálové mají přidělený pokoj.</div>');
  var grp=S.stays.filter(function(s){return s.grp!=='indiv'&&inM(s)&&!(s.rooms||[]).length;});
- if(grp.length)h+='<div class="tlsec"><span>Skupiny bez pokojů (pokoje u skupin jsou nepovinné)</span></div>'+row('skupiny','',bars(grp));
+ if(grp.length)h+='<div class="tlsec"><span>Skupiny bez pokojů (šrafovaně se berou jako celý penzion)</span></div>'+row('skupiny','',bars(grp));
  var fs=S.stays.filter(function(q){return inM(q)&&q.grp==='indiv';}).concat(S.stays.filter(inM)).map(function(s){return s.from<first?first:s.from;}).sort()[0],fs=S.stays.filter(function(q){return inM(q)&&q.grp==='indiv';}).length?S.stays.filter(function(q){return inM(q)&&q.grp==='indiv';}).map(function(q){return q.from<first?first:q.from;}).sort()[0]:fs,sx=todayI>=0?todayI/N:(fs?diffDays(first,fs)/N:0);
  return '<div class="tlw" data-k="'+y+'-'+m+'" data-sx="'+sx+'"><div class="tlin" style="min-width:'+(104+N*30)+'px">'+h+'</div></div><span class="small">Pruh začíná v pravé půlce dne příjezdu a končí v levé půlce dne odjezdu. Ťuknutím na pruh se otevře rezervace nahoře.</span>';
 }
