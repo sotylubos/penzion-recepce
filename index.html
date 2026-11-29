@@ -483,11 +483,12 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .wkr{display:flex;flex-direction:column;gap:2px;text-align:left;font-family:inherit;color:#1F2340;background:#fff;border:3px solid transparent;border-left:8px solid var(--c);border-radius:10px;padding:6px 7px;min-height:48px}
 .wkr b{font-size:15px;font-weight:900;overflow-wrap:anywhere}.wkr small{font-size:12.5px;font-weight:700;color:#5B5F7E}.wkr.sel{border-color:#1F2340;border-left-color:var(--c)}
 /* časová osa pokojů */
-.tlw{overflow-x:auto;border-radius:14px;background:#fff;border:2px solid #E3D8FF}
+.tlw{overflow:auto;max-height:calc(100dvh - 210px);min-height:260px;-webkit-overflow-scrolling:touch;border-radius:14px;background:#fff;border:2px solid #E3D8FF}
 .tlin{display:flex;flex-direction:column}
 .tlrow{display:flex;border-top:1px solid #EEE9FA;min-height:34px}
 .tll{flex:none;width:104px;position:sticky;left:0;z-index:4;background:#fff;display:flex;flex-direction:column;justify-content:center;padding:2px 8px;border-right:2px solid #E3D8FF}
 .tll b{font-size:15px;font-weight:900}.tll small{font-size:11px;font-weight:700;color:#6B6F8E}
+.tlhd{position:sticky;top:0;z-index:6;background:#fff;box-shadow:0 3px 8px rgba(31,35,64,.18)}.tlhd .tll{z-index:7}
 .tlg{flex:1;display:grid;grid-auto-rows:20px;row-gap:3px;align-content:center;padding:5px 0;position:relative;background-image:linear-gradient(to right,#EEE9FA 1px,transparent 1px);background-size:calc(100%/var(--n,30)) 100%;min-width:0}
 .tlhd .tlg{background:none;padding:0;align-content:stretch;grid-auto-rows:auto}
 .tld{display:grid}
@@ -1326,7 +1327,7 @@ var NAV=[['kal','Kalendář','#FFC21A'],['skupiny','Skupiny','#FF7AA8'],['platba
 var TITLES={kal:'Rezervační kalendář',skupiny:'Skupiny hostů',indiv:'Individuální hosté',platba:'Odjezd a platba',kniha:'Kniha hostů',cen:'Ceník',trzby:'Tržby a DPH',eet:'EET',uby:'Ubyport – hlášení cizinců',hist:'Historie změn a obnova smazaného'};
 function render(){
  if(!LOADED){renderLoading();return;}
- var app=document.getElementById('app'),old=app.querySelector('.scroll'),st=old?old.scrollTop:0,otw=app.querySelector('.tlw'),osx=otw?otw.scrollLeft:0,okey=otw?otw.dataset.k:'';
+ var app=document.getElementById('app'),old=app.querySelector('.scroll'),st=old?old.scrollTop:0,otw=app.querySelector('.tlw'),osx=otw?otw.scrollLeft:0,osy=otw?otw.scrollTop:0,okey=otw?otw.dataset.k:'';
  var ae=document.activeElement,fid=ae&&ae.id,ss=null,ov=document.getElementById('sigov'),ovs=ov?ov.scrollTop:0;try{if(fid)ss=ae.selectionStart;}catch(e){}
  var body={kal:vKal,skupiny:function(){return vGroups(false);},indiv:function(){return vGroups(true);},platba:vPay,kniha:vBook,cen:vPrice,trzby:vTrzby,eet:vEet,uby:vUby,hist:vHist}[S.screen]();
  var nav=NAV.map(function(n,i){return '<button class="nav'+(S.screen===n[0]?' act':'')+'" data-a="nav" data-p="'+n[0]+'"><i style="background:'+n[2]+'">'+(i+1)+'</i><span>'+n[1]+'</span></button>';}).join('');
@@ -1335,7 +1336,7 @@ function render(){
   '<div class="navs">'+nav+'</div></nav>'+(S.navOpen?'<div class="navbd" data-a="menu"></div>':'')+
   '<div class="main"><div class="top"><div><h1>'+TITLES[S.screen]+'</h1><small>'+DN[parse(TODAY).getDay()].toLowerCase()+' '+dmy(TODAY)+'</small></div>'+syncChip()+'</div><div class="scroll'+(S.screen==='kal'?' fit':'')+'">'+body+'</div></div></div>'+(S.sigFor?vSig():'')+askHtml();
  var sc=app.querySelector('.scroll');if(sc)sc.scrollTop=S.scrollTop?0:st;S.scrollTop=false;
- var ntw=app.querySelector('.tlw');if(ntw){if(okey&&okey===ntw.dataset.k)ntw.scrollLeft=osx;else{var inn=ntw.querySelector('.tlin'),lw=104;ntw.scrollLeft=Math.max(0,Number(ntw.dataset.sx||0)*((inn?inn.scrollWidth:ntw.scrollWidth)-lw)-30);}}
+ var ntw=app.querySelector('.tlw');if(ntw){if(okey&&okey===ntw.dataset.k){ntw.scrollLeft=osx;ntw.scrollTop=osy;}else{var inn=ntw.querySelector('.tlin'),lw=104;ntw.scrollLeft=Math.max(0,Number(ntw.dataset.sx||0)*((inn?inn.scrollWidth:ntw.scrollWidth)-lw)-30);}}
  if(S.scrollToId){var se=document.getElementById(S.scrollToId);if(se)se.scrollIntoView({block:'start'});S.scrollToId=null;}
  if(S.focusId){var fq=document.getElementById(S.focusId);if(fq)fq.focus();S.focusId=null;}
  if(S.sigFor){var ov2=document.getElementById('sigov');if(ov2)ov2.scrollTop=ovs;sigDraw();}
