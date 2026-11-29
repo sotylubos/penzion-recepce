@@ -97,7 +97,7 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .cal .h{text-align:center;font-size:13px;font-weight:900;color:#5B5F85}
 .day{min-height:92px;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:3px;background:#FFF6E5;border:3px solid transparent;min-width:0}
-.day.out{background:#F4F1EA}.day.today{border-color:#00857F}
+.day.out{background:#F4F1EA}.day.today{border-color:#00857F}.day.clk{cursor:pointer}.day.pk{border-color:#12805C;background:#DDF5E8}
 .dn{font-size:14px;font-weight:900}.day.out .dn{color:#A9A6B8}.day.today .dn{color:#00857F}
 .bar{display:block;font-size:12px;font-weight:800;color:#fff;padding:3px 6px;min-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-radius:0}
 .bar.sel{box-shadow:0 0 0 3px #1F2340;position:relative}
@@ -816,7 +816,7 @@ function vWeekDay(){
 function vKal(){
  if(S.calView==='list')return vRes();
  var base=new Date(TY,TM+S.calOff,1),idx=(base.getDay()+6)%7,nd=new Date(base.getFullYear(),base.getMonth()+1,0).getDate(),cnt=Math.ceil((idx+nd)/7)*7;
- var cells='';
+ var cells='',wdv=S.calView==='week'||S.calView==='day'||S.calView==='rooms';
  for(var i=0;i<cnt;i++){
   var dt=new Date(base.getFullYear(),base.getMonth(),1-idx+i),t=toIso(dt),inM=dt.getMonth()===base.getMonth();
   var here=S.stays.filter(function(s){return s.from<=t&&t<=s.to;});
@@ -826,7 +826,7 @@ function vKal(){
    var geo=(st&&en)?'margin:0 25%;border-radius:7px;':(st?'margin:0 -9px 0 50%;border-radius:7px 0 0 7px;':(en?'margin:0 50% 0 -9px;border-radius:0 7px 7px 0;':'margin:0 -9px;'));
    return '<button class="bar'+(S.calSel===s.id?' sel':'')+'" data-a="selStay" data-p="'+s.id+'" aria-label="'+esc(stayName(s))+'" style="background:'+stayColor(s)+';'+geo+'">'+lab+'</button>';
   }).join('');
-  cells+='<div class="day'+(inM?'':' out')+(t===TODAY?' today':'')+'"><span class="dn">'+dt.getDate()+'</span>'+chips+(here.length>3?'<button class="more" data-a="dayList" data-p="'+t+'">+'+(here.length-3)+' další</button>':'')+'</div>';
+  cells+='<div class="day clk'+(inM?'':' out')+(t===TODAY?' today':'')+(S.calPickDay===t?' pk':'')+'" data-a="dayPick" data-p="'+t+'"><span class="dn">'+dt.getDate()+'</span>'+chips+(here.length>3?'<button class="more" data-a="dayList" data-p="'+t+'">+'+(here.length-3)+' další</button>':'')+'</div>';
  }
  var sel=S.stays.filter(function(s){return s.id===S.calSel;})[0],detail='';
  if(sel){
@@ -838,10 +838,13 @@ function vKal(){
   detail='<div class="panel caldet'+(edO?' ed':'')+'" id="caldet" style="background:'+bg+'"><div class="cdrow"><b class="cdn">'+esc(stayName(sel))+'</b><span class="tag cdt" style="background:#fff">'+(sel.grp==='indiv'?'individuál':'skupina')+'</span><span class="cdi"><b>'+rangeTxt(sel.from,sel.to)+(sel.to<TODAY?' (proběhlo)':'')+'</b> · '+persTxt(np)+roomTxt(sel)+(note?' · <span class="cdnote">'+esc(note)+'</span>':'')+'</span><span class="sp"></span>'+
    '<button class="btn dark" data-a="openStay" data-p="'+sel.id+'">'+(sel.grp==='indiv'?'Otevřít hosta':'Otevřít skupinu')+'</button><button class="btn yellow" data-a="payStay" data-p="'+sel.id+'">Účtovat</button><button class="btn white" style="color:#6C3CE9" '+tg('sted',false)+'>'+(edO?'Hotovo':'Upravit')+'</button><button class="rb" style="background:#fff" aria-label="Zavřít" data-a="selStay" data-p="">×</button></div>'+(edO?stayEdit(sel):'')+'</div>';
  }
- var form='';
+ var form='',pickP='';
+ if(S.calPickDay&&!wdv){
+  pickP='<div class="panel" id="daypick" style="background:#E3F8EC"><div class="row wrap"><b style="font-size:20px;font-weight:900">'+dmy(S.calPickDay)+'</b><span class="sp"></span><button class="btn green big" data-a="calNewDay" data-p="'+S.calPickDay+'">+ Přidat rezervaci</button><button class="rb" style="background:#fff" aria-label="Zavřít" data-a="dayPick" data-p="'+S.calPickDay+'">×</button></div></div>';
+ }
  if(S.calNewOpen){
   var ready=S.calKind==='indiv'||(S.calKind==='group'&&S.calGrp);
-  form='<div class="panel" style="background:#E3F8EC"><div class="row wrap"><b style="font-size:17px;font-weight:900">Kdo přijíždí:</b>'+chip('Skupina','calKind','group',S.calKind==='group','#12805C')+chip('Jednotlivec','calKind','indiv',S.calKind==='indiv','#12805C')+'</div>';
+  form='<div class="panel" id="calform" style="background:#E3F8EC"><div class="row wrap"><b style="font-size:17px;font-weight:900">Kdo přijíždí:</b>'+chip('Skupina','calKind','group',S.calKind==='group','#12805C')+chip('Jednotlivec','calKind','indiv',S.calKind==='indiv','#12805C')+'</div>';
   if(S.calKind==='group'){
    form+='<div class="row wrap"><b style="font-size:17px;font-weight:900">Vyberte skupinu:</b>'+S.groupDefs.map(function(d){return chip(esc(d.name),'calGrp',d.key,S.calGrp===d.key,d.color);}).join('')+'</div>';
    if(S.calGrp)form+='<div style="font-size:16px;font-weight:700;color:#0B5A40">Hosté se zkopírují z posledního termínu ('+(function(){var l=staysOf(S.calGrp),p=l.length?l[l.length-1]:null;var n=p?membersOf(p).length:S.guests.filter(function(x){return x.grp===S.calGrp;}).length;return n+' '+pl(n,'host','hosté','hostů');})()+') jako samostatný seznam. Kdo nepřijede, označíte ve Skupinách jen u nového termínu, starší termíny se nezmění.</div>';
@@ -859,7 +862,7 @@ function vKal(){
   '<span class="small b" style="color:#1F2340"><i class="dot" style="background:linear-gradient(90deg,#C2410C,#0E9F6E,#7048E8)"></i>Individuálové (každý jinou barvou)</span><span class="small b" style="color:#1F2340"><i class="dot" style="background:#B8B5C8"></i>proběhlo</span>';
  var legendBox=infoI('legend','<div class="row wrap" style="gap:10px 14px">'+legend+'</div>','#6C3CE9');
  return '<div class="card calcard">'+calSwitch('<span class="sp"></span><button class="btn green" data-a="calNew">+ Nová<span class="dsk"> rezervace</span></button>')+'<div class="row calnav"><button class="rb" style="background:#EFE9FF;color:#6C3CE9" aria-label="Předchozí" data-a="calGo" data-p="-1">‹</button><b class="mname">'+(wd?wdLabel():MN[base.getMonth()]+' '+base.getFullYear())+'</b><button class="rb" style="background:#EFE9FF;color:#6C3CE9" aria-label="Další" data-a="calGo" data-p="1">›</button><button class="btn yellow" data-a="calGo" data-p="0">Dnes</button><span class="calinfo">'+legendBox+'</span></div>'+
-  '<div class="legrow">'+legendBox+'</div>'+form+detail+dayListPanel()+(wd?vWeekDay():S.calView==='rooms'?vRoomsTl(base):'<div class="cal">'+['Po','Út','St','Čt','Pá','So','Ne'].map(function(h){return '<span class="h">'+h+'</span>';}).join('')+cells+'</div>')+'</div>';
+  '<div class="legrow">'+legendBox+'</div>'+pickP+form+detail+dayListPanel()+(wd?vWeekDay():S.calView==='rooms'?vRoomsTl(base):'<div class="cal">'+['Po','Út','St','Čt','Pá','So','Ne'].map(function(h){return '<span class="h">'+h+'</span>';}).join('')+cells+'</div>')+'</div>';
 }
 
 function guestRow(g){
@@ -1516,10 +1519,14 @@ function dpDraw(){
   '<div class="dpg">'+['Po','Út','St','Čt','Pá','So','Ne'].map(function(h){return '<span class="dpw">'+h+'</span>';}).join('')+cells+'</div>'+
   '<div class="dpf"><button type="button" class="btn yellow" data-dpday="'+TODAY+'">Dnes</button><button type="button" class="btn white" style="color:#6C3CE9" data-dpclose="1">Zavřít</button></div>';
 }
+function calAnchor(){
+ if(S.calView==='week'||S.calView==='day')return S.calD||TODAY;
+ return S.calOff?toIso(new Date(TY,TM+S.calOff,1)):TODAY;
+}
 function dpOpen(el){
  dpClose();
  var val=el.value||'',ref=dpRef(el.id),rv='';if(ref){var re=document.getElementById(ref);if(re)rv=re.value||'';}
- var base=val||rv||TODAY,d=parse(base);
+ var base=val||rv||(/^f_c(From|To)$/.test(el.id)?calAnchor():TODAY),d=parse(base);
  DPS={id:el.id,val:val,oth:rv,label:dpLabel(el),y:d.getFullYear(),m:d.getMonth()};
  var o=document.createElement('div');o.id='dpop';o.className='dpo';o.innerHTML='<div class="dpc" role="dialog" aria-modal="true"></div>';
  document.body.appendChild(o);dpDraw();
@@ -1813,7 +1820,10 @@ A.quickGuest=function(){S.screen='indiv';S.scrollTop=true;S.newGuestOpen=true;S.
 /* kalendář */
 A.calView=function(p){S.calView=p;S.query='';S.scrollTop=true;if((p==='week'||p==='day')&&!S.calD)S.calD=TODAY;};
 A.resF=function(p){S.resF=p;};
-A.calNewGo=function(){S.calView='cal';S.calNewOpen=true;S.calMsg='';S.calKind=null;S.calGrp=null;S.scrollTop=true;};
+A.calNewGo=function(){S.calView='cal';S.calNewOpen=true;S.calMsg='';S.calKind=null;S.calGrp=null;S.scrollTop=true;calClearPrefill();};
+function calClearPrefill(){if(S.calPrefill){S.form.cFrom='';S.form.cTo='';S.calPrefill=false;}}
+A.dayPick=function(p){S.calPickDay=(S.calPickDay===p||!p)?null:p;if(S.calPickDay&&mob())S.scrollToId='daypick';};
+A.calNewDay=function(p){S.calView='cal';S.calNewOpen=true;S.calMsg='';S.calKind=null;S.calGrp=null;S.form.cFrom=p;S.form.cTo='';S.calPrefill=true;S.calPickDay=null;S.scrollToId='calform';};
 A.grpF=function(p){S.grpF=p;};
 A.payGF=function(p){S.payGF=p;};
 A.backCal=function(){S.indivFocus=null;S.screen='kal';S.scrollTop=true;};
@@ -1830,7 +1840,7 @@ A.calGo=function(p){
  if(S.calView==='week'||S.calView==='day'){var st=S.calView==='week'?7:1;S.calD=p==='0'?TODAY:addDays(S.calD||TODAY,Number(p)*st);return;}
  S.calOff=p==='0'?0:S.calOff+Number(p);};
 A.selStay=function(p){S.open.sted=false;S.calSel=(S.calSel===p||!p)?null:p;if(S.calSel&&mob())S.scrollToId='caldet';};
-A.calNew=function(){S.calNewOpen=!S.calNewOpen;S.calMsg='';S.calKind=null;S.calGrp=null;};
+A.calNew=function(){S.calNewOpen=!S.calNewOpen;S.calMsg='';S.calKind=null;S.calGrp=null;if(S.calNewOpen)calClearPrefill();};
 A.calKind=function(p){S.calKind=p;S.calGrp=null;S.calMsg='';};
 A.calGrp=function(p){S.calGrp=p;};
 A.calSave=function(){
