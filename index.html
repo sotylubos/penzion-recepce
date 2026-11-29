@@ -1440,8 +1440,9 @@ function roomPanel(sel){
  return '<div class="panel" style="background:#fff"><button class="rmtg" '+tg('rmp:'+sel.id,dflt)+' aria-expanded="'+(o?'true':'false')+'"><b style="font-size:19px;font-weight:900">'+'Pokoje'+(roomTxt(sel)?':'+roomTxt(sel).replace(' · pokoj','').replace(' · pokoje',''):(gr?' (nepovinné, zatím nevyplněné)':' (zatím nepřiřazený)'))+'</b><span class="pm">'+(o?'–':'+')+'</span></button>'+(o?roomPick(sel.rooms||[],sel.from,sel.to,sel.id,'stayRoom',sel.id+'|',stayPersons(sel)):'')+'</div>';
 }
 function roomPanelNew(){
- var f=S.form,sel=f.cRooms||[];
- var ind=S.calKind==='indiv';return '<div class="panel" style="background:#fff"><b style="font-size:18px;font-weight:900">'+(ind?'Pokoj':'Pokoje')+' (nepovinné)</b>'+roomPick(sel,f.cFrom,f.cTo,null,'newRoom','',ind?Math.max(1,parseInt(f.cPers,10)||1):0)+'</div>';
+ var f=S.form,sel=f.cRooms||[],k='rmpn',o=isOpen(k,false);
+ var ind=S.calKind==='indiv',ttl=(ind?'Pokoj':'Pokoje')+(sel.length?': '+sel.map(roomLabel).join(', '):' (nepovinné)');
+ return '<div class="panel" style="background:#fff"><button class="rmtg" '+tg(k,false)+' aria-expanded="'+(o?'true':'false')+'"><b style="font-size:18px;font-weight:900">'+ttl+'</b><span class="pm">'+(o?'–':'+')+'</span></button>'+(o?roomPick(sel,f.cFrom,f.cTo,null,'newRoom','',ind?Math.max(1,parseInt(f.cPers,10)||1):0):'')+'</div>';
 }
 A.stayRoom=function(p){
  var a=p.split('|'),s=stayById(a[0]);if(!s)return;
@@ -1871,7 +1872,7 @@ A.calSave=function(){
   else srcM.forEach(function(x){x.sid=id;x.bill=defBill(x,null,Math.max(1,diffDays(nst.from,nst.to)));});
  }
  var fd=parse(f.cFrom);S.calOff=(fd.getFullYear()-TY)*12+fd.getMonth()-TM;S.calSel=id;S.calOk=true;S.calMsg='Rezervace uložena a zapsána do kalendáře.';
- S.form.cFirst=S.form.cLast=S.form.cFrom=S.form.cTo=S.form.cPers='';S.form.cRooms=[];
+ S.form.cFirst=S.form.cLast=S.form.cFrom=S.form.cTo=S.form.cPers='';S.form.cRooms=[];if(S.open)delete S.open.rmpn;
  toast('Rezervace uložena do kalendáře.');
 };
 A.openStay=function(p){
