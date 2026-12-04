@@ -599,6 +599,9 @@ html,body,*,*::before,*::after{background-color:#fff!important;background-image:
 .gdet2>div{display:grid;grid-template-columns:230px 1fr;gap:12px}
 .gdet2 .gk,.gdet2 .gk *{font-size:16px!important}
 .gopen{align-self:flex-start;border:2px solid #000!important;border-radius:12px!important;padding:10px 18px!important;cursor:pointer;margin-top:4px}
+.gdts{display:flex;flex-wrap:wrap;gap:8px}
+.gdt{border:2px solid #000!important;border-radius:10px!important;padding:6px 12px!important;cursor:pointer;white-space:nowrap}
+.gdt:hover{text-decoration:underline}
 .gnew{align-self:flex-start;border:0!important;padding:14px 4px!important;font-size:19px;text-decoration:underline;cursor:pointer}
 @media (max-width:560px){.gdet2>div{grid-template-columns:1fr;gap:0}}
 </style>
@@ -933,7 +936,7 @@ function groupListHtml(){
   if(open){
    var ls=staysOf(d.key),fut=ls.filter(function(s){return s.to>=TODAY;}),past=ls.filter(function(s){return s.to<TODAY;}).reverse();
    var cs=curStay(d.key),n=groupMembers(d.key,cs).length;
-   var dl=function(a){return a.length?a.map(function(s){return rangeTxt(s.from,s.to);}).join(', '):'žádné';};
+   var dl=function(a){return a.length?'<span class="gdts">'+a.map(function(s){return '<button class="gdt" data-a="grpStay" data-p="'+d.key+'|'+s.id+'" title="Otevřít skupinu v tomto termínu">'+rangeTxt(s.from,s.to)+'</button>';}).join('')+'</span>':'žádné';};
    h+='<div class="gdet2"><div><span class="gk">Chystané termíny</span><span>'+dl(fut)+'</span></div><div><span class="gk">Proběhlé termíny</span><span>'+dl(past)+'</span></div><div><span class="gk">Hosté'+(cs?' ('+rangeTxt(cs.from,cs.to)+')':'')+'</span><span>'+n+' '+pl(n,'host','hosté','hostů')+'</span></div>'+
      '<button class="gopen" data-a="pickGroup" data-p="'+d.key+'">Otevřít skupinu ›</button></div>';
   }
@@ -1992,6 +1995,7 @@ A.payStay=function(p){
  if(s.grp==='indiv'&&gs.length&&gs[0])S.payOpen=gs[0].id;else S.open['pg:'+s.grp]=true;
 };
 /* skupiny */
+A.grpStay=function(p){var a=p.split('|');A.pickGroup(a[0]);A.pickStay(p);};
 A.grpExp=function(p){S.grpExp=S.grpExp===p?null:p;};
 A.pickGroup=function(p){S.delArm=null;S.grp=p;S.grpOpen=true;S.grpGuest=null;S.query='';S.scrollTop=true;S.menuMsg='';S.newGuestOpen=false;S.form={};};
 A.grpBack=function(){S.delArm=null;S.grpOpen=false;S.grpGuest=null;S.query='';S.newGuestOpen=false;S.scrollTop=true;};
