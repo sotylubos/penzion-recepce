@@ -579,6 +579,16 @@ html{background:#F3F3F0}
 #zkusebni{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#1E1E1E;color:#FFFFFF;font:700 14px/1.2 system-ui,sans-serif;text-align:center;padding:6px;pointer-events:none;opacity:.85}
 </style>
 <meta name="robots" content="noindex">
+<style id="dratovy">
+/* Zkušební „drátěný“ vzhled: bílé pozadí, černé písmo, černé rámečky */
+html,body,*,*::before,*::after{background-color:#fff!important;background-image:none!important;color:#000!important;border-color:#000!important;box-shadow:none!important;text-shadow:none!important}
+.card,.btn,.pill,.tag,.inp,.panel,.note,.gcard,.sidebtn,.badge,.bill,.bar,.tl,.ck,.gs,.rm,.dpd,.mbtn,.ibtn,.acc,.side,button,input,select,textarea{border:2px solid #000!important}
+.nav{border:2px solid transparent!important}
+.nav.act,.nav.act *,.pill.on,.pill.on *,.mbtn.on,.mbtn.on *,.ck.on,.ck.on *,.gs.on,.gs.on *,.rm.on,.rm.on *,.dpd.on,.dpd.on *,
+.bar.sel,.bar.sel *,.dlr.sel,.dlr.sel *,.tl.sel,.tl.sel *,.wkr.sel,.wkr.sel *,.ibtn[aria-expanded=true],.ibtn[aria-expanded=true] *{background-color:#000!important;color:#fff!important}
+svg,svg *{fill:currentColor}
+#zkusebni{background-color:#000!important;color:#fff!important;opacity:1}
+</style>
 </head>
 <body>
 <div id="zkusebni">ZKUŠEBNÍ VERZE – kopie dat, nic se nepropíše do ostré appky</div>
