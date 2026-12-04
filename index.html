@@ -1169,6 +1169,26 @@ function rvData(){
  return {r:r,rows:rows,tot:tot,items:items,byMethod:byMethod,mr:S._mr};
 }
 function rvRateTxt(r){return r===null?'mimo DPH':r+' %';}
+function docList(){
+ var st={};Object.keys(DOCLOG.st).forEach(function(k){var x=DOCLOG.st[k];st[x.docno]=x;});
+ var by={},out=[];
+ Object.keys(DOCLOG.ml).map(function(k){return DOCLOG.ml[k];}).sort(function(a,b){return a.at<b.at?-1:1;}).forEach(function(m){
+  var key=m.docno?'d'+m.docno:'p'+m.id;var d=by[key];
+  if(!d){d=by[key]={key:key,docno:m.docno||'',gid:m.gid,name:m.name,to:m.to,subject:m.subject,total:m.total,method:m.method,sends:[],storno:st[m.docno]||null};out.push(d);}
+  d.sends.push(m);if(m.to)d.to=m.to;});
+ return out.sort(function(a,b){var x=a.sends[0].at,y=b.sends[0].at;return x<y?1:-1;});
+}
+function tsTxt(i){try{var d=new Date(i);return d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear()+' '+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();}catch(e){return i;}}
+function docsBlock(){
+ var L=docList(),nd=L.filter(function(d){return d.docno;}).length,ns=L.filter(function(d){return d.storno;}).length;
+ var body=infoI('docinfo','Tady jsou všechny doklady a potvrzení o platbě, které appka poslala hostům e-mailem, nejnovější nahoře. „Zobrazit“ ukáže, jak doklad vypadá. „Stornovat“ použijte, když byl doklad vystavený omylem nebo špatně: vystavený daňový doklad se nesmí smazat, proto zůstane v přehledu přeškrtnutý jako stornovaný a číslo se znovu nepoužije. Když pak hostovi pošlete potvrzení znovu, dostane nový doklad s novým číslem.','#3A72AE')+
+  (L.length?L.map(function(d){var m=METHODS[d.method]||['—','#3A72AE','#E5EEF8'],n=d.sends.length;
+   return '<div class="gcard" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:'+(d.storno?'#F3F1F1':'#fff')+'"><div class="row wrap"><b style="font-size:19px;'+(d.storno?'text-decoration:line-through;color:#8A8F99':'')+'">'+(d.docno?'Doklad č. '+esc(d.docno):'Potvrzení platby')+'</b>'+(d.storno?'<span class="tag bad">stornováno '+esc(tsTxt(d.storno.at))+'</span>':'')+(n>1?'<span class="tag" style="background:#F2C14E;color:#243047">odesláno '+n+'×</span>':'')+'<span class="sp"></span><b style="font-size:18px">'+(d.total!=null?kc(Number(d.total)):'')+'</b></div>'+
+    '<span style="font-size:17px"><b>'+esc(dn(d.name||''))+'</b> · '+esc(d.to||'')+' · '+esc(m[0])+'</span>'+
+    '<span class="small">Odesláno: '+d.sends.map(function(x){return esc(tsTxt(x.at))+(x.by?' ('+esc(hWho(x.by))+')':'');}).join(', ')+'</span>'+
+    '<div class="row wrap">'+(d.storno?'':'<button class="btn blue" data-a="docView" data-p="'+esc(d.key)+'">Zobrazit</button>'+(d.docno?'<button class="btn red" data-a="docStorno" data-p="'+esc(d.key)+'">Stornovat</button>':''))+'</div></div>';}).join(''):'<div class="note p">Zatím appka žádný doklad ani potvrzení neposlala.</div>');
+ return fold('docs','🧾 Vydané doklady a odeslané e-maily',nd+' '+pl(nd,'doklad','doklady','dokladů')+(ns?' · stornováno '+ns:'')+' · '+L.length+' celkem',body,false,'#3A72AE');
+}
 function vTrzby(){
  var D=rvData(),P=S.rvP||'month',f=S.rvG||'all',mt=S.rvM||'all';
  var pch=[['day','Den'],['week','Týden'],['month','Měsíc'],['year','Rok'],['custom','Vlastní']];
@@ -1190,7 +1210,7 @@ function vTrzby(){
  return '<div class="col"><div class="card"><div class="row wrap"><span class="small b">Období:</span>'+pch.map(function(c){return chip(c[1],'rvP',c[0],P===c[0],'#2D4F75');}).join('')+'</div>'+nav+
   fold('rvf','Filtry','skupina a způsob platby',  '<div class="row wrap"><span class="small b">Skupina:</span>'+gch.map(function(c){return chip(esc(c[1]),'rvG',c[0],f===c[0],c[2]);}).join('')+'</div><div class="row wrap"><span class="small b">Platba:</span>'+mch.map(function(c){return chip(c[1],'rvM',c[0],mt===c[0],c[2]);}).join('')+'</div>',false,'#3A72AE')+'</div>'+
   '<div class="card" style="background:#37855A;color:#fff"><span style="font-size:16px;font-weight:800">Tržby celkem · '+esc(rvLabel())+'</span><b style="font-size:38px;font-weight:900">'+kc(T.total)+'</b><span style="font-size:16px;font-weight:800">'+n+' '+pl(n,'platba','platby','plateb')+' · základ '+kc(base)+' · DPH '+kc(vat)+' · místní poplatek '+kc(T.exempt)+'</span></div>'+
-  (n?'<div class="card">'+vatTab+'</div>'+fold('rvi','Rozpis podle položek',D.items.length+' '+pl(D.items.length,'položka','položky','položek'),itTab,false,'#2D4F75')+fold('rvm','Podle způsobu platby','',mtTab,false,'#3A72AE')+fold('rvl','Jednotlivé platby',n+'',list,false,'#3A72AE')+'<div class="card">'+ex+'<span class="small">Sazby DPH: ubytování, jídlo a pes 12 %, káva 21 % (od 1. 1. 2027 12 %), ostatní položky 21 %; místní poplatek je mimo DPH. Ceny jsou s DPH, základ a daň se dopočítají. Tržby se berou podle data přijetí platby.</span></div>':'<div class="note p" style="text-align:center">V tomto období a výběru není žádná platba.</div>')+'</div>';
+  (n?'<div class="card">'+vatTab+'</div>'+fold('rvi','Rozpis podle položek',D.items.length+' '+pl(D.items.length,'položka','položky','položek'),itTab,false,'#2D4F75')+fold('rvm','Podle způsobu platby','',mtTab,false,'#3A72AE')+fold('rvl','Jednotlivé platby',n+'',list,false,'#3A72AE')+'<div class="card">'+ex+'<span class="small">Sazby DPH: ubytování, jídlo a pes 12 %, káva 21 % (od 1. 1. 2027 12 %), ostatní položky 21 %; místní poplatek je mimo DPH. Ceny jsou s DPH, základ a daň se dopočítají. Tržby se berou podle data přijetí platby.</span></div>':'<div class="note p" style="text-align:center">V tomto období a výběru není žádná platba.</div>')+docsBlock()+'</div>';
 }
 function rvExport(){
  var D=rvData(),T=D.tot,rows=[],E=['','','','',''];
@@ -1601,10 +1621,10 @@ function arm(k,t){if(S.delArm!==k){S.delArm=k;toast(t);return true;}S.delArm=nul
 var ASK=null;
 function ask(t,y,f){ASK={t:t,y:y,f:f};}
 function mailPrevHtml(){var m=S.mailPrev;if(!m)return '';
- return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc" style="max-width:760px;width:calc(100% - 24px);max-height:calc(100vh - 24px);overflow:auto"><b style="font-size:22px">Opravdu poslat tento e-mail?</b>'+
+ return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc" style="max-width:760px;width:calc(100% - 24px);max-height:calc(100vh - 24px);overflow:auto"><b style="font-size:22px">'+(m.view?'Doklad '+esc(m.docno||'')+(m.storno?' – STORNOVÁN':''):'Opravdu poslat tento e-mail?')+'</b>'+(m.view?'<span class="small">Takhle doklad vypadá podle současných údajů hosta. Datum vystavení v náhledu je dnešní.</span>':'')+
   '<div style="font-size:17px;line-height:1.5"><b>Komu:</b> '+esc(m.to)+'<br><b>Předmět:</b> '+esc(m.subject)+'</div>'+
   '<iframe title="Náhled e-mailu" sandbox="" srcdoc="'+esc(m.html)+'" style="width:100%;height:45vh;min-height:240px;border:3px solid #3A72AE;border-radius:14px;background:#fff"></iframe>'+
-  '<button class="btn green big" data-a="mailSend">✉ Ano, odeslat e-mail</button><button class="btn yellow big" data-a="mailCancel">Ne, neposílat</button></div></div>';}
+  (m.view?'<button class="btn yellow big" data-a="mailClose">Zavřít</button>':'<button class="btn green big" data-a="mailSend">✉ Ano, odeslat e-mail</button><button class="btn yellow big" data-a="mailCancel">Ne, neposílat</button>')+'</div></div>';}
 function askHtml(){if(!ASK)return '';return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc"><b>'+esc(ASK.t)+'</b><button class="btn green big" data-a="askNo">Ne, nechat jak je</button><button class="btn red big" data-a="askYes">'+esc(ASK.y)+'</button></div></div>';}
 A.askNo=function(){ASK=null;toast('Nic se nezměnilo.');};
 A.askYes=function(){var f=ASK&&ASK.f;ASK=null;if(f)f();};
@@ -2070,10 +2090,21 @@ A.doMail=function(p){
  sendReceipt(Object.assign(receiptData(g),{preview:true})).then(function(r){S.mailBusy=null;if(!r||!r.html){toast('Náhled se nepodařilo připravit.');render();return;}S.mailPrev={gid:p,to:r.to||g.email,subject:r.subject||'',html:r.html};render();},function(e){S.mailBusy=null;toast('Náhled se nepodařilo připravit: '+((e&&e.message)||'neznámá chyba'));render();});
 };
 A.mailCancel=function(){S.mailPrev=null;toast('E-mail se neodeslal.');};
+A.mailClose=function(){S.mailPrev=null;};
+A.docView=function(key){var d=docList().filter(function(x){return x.key===key;})[0];if(!d)return;var g=G(d.gid);
+ if(!g||!g.paid||!g.email){toast('Doklad teď nejde zobrazit: host '+(g?(!g.paid?'už není vedený jako zaplacený':'nemá e-mail'):'už v appce není')+'.');return;}
+ if(typeof sendReceipt!=='function'||S.mailBusy)return;S.mailBusy='v';toast('Načítám doklad…');
+ sendReceipt(Object.assign(receiptData(g),{preview:true})).then(function(r){S.mailBusy=null;if(!r||!r.html){toast('Doklad se nepodařilo načíst.');render();return;}
+  var h=r.html;if(d.docno&&!d.storno)h=h.replace('(přidělí se při odeslání)',d.docno);
+  S.mailPrev={view:true,gid:d.gid,docno:d.docno||'Potvrzení platby',storno:!!d.storno,to:d.to,subject:d.subject,html:h};render();},function(e){S.mailBusy=null;toast('Doklad se nepodařilo načíst: '+((e&&e.message)||'neznámá chyba'));render();});};
+A.docStorno=function(key){var d=docList().filter(function(x){return x.key===key;})[0];if(!d||d.storno||!d.docno)return;
+ ask('Stornovat doklad č. '+d.docno+' ('+dn(d.name||'')+', '+kc(d.total||0)+')? Doklad zůstane v přehledu jako stornovaný a nejde to vrátit. Když hostovi pošlete potvrzení znovu, dostane nový doklad s novým číslem. Hostovi se nic neposílá.','Ano, stornovat doklad',function(){
+  var id='st_'+d.docno,dat={id:id,docno:d.docno,gid:d.gid,name:d.name||'',at:new Date().toISOString(),by:ME||''};
+  SB.from('pz_docs').upsert({coll:'cfg',id:id,data:dat}).then(function(r){if(r.error){toast('Storno se nepodařilo uložit: '+r.error.message);return;}docLogPut(id,dat);if(S.mailed[d.gid])delete S.mailed[d.gid];dirty();toast('Doklad č. '+d.docno+' je stornovaný.');render();});});};
 A.mailSend=function(){
  var mp=S.mailPrev;if(!mp)return;var p=mp.gid,g=G(p);S.mailPrev=null;if(!g)return;
  if(S.mailBusy)return;S.mailBusy=p;toast('Odesílám potvrzení na '+g.email+'…');
- sendReceipt(receiptData(g)).then(function(r){S.mailed[p]=TODAY;S.mailBusy=null;toast(r&&r.taxdoc?'Daňový doklad č. '+r.docno+' odeslán na '+g.email+'.':'Potvrzení platby odesláno na '+g.email+'.'+((S.biz&&S.biz.vat&&!(S.biz.dic&&S.biz.name))?' Pozor: bez jména a DIČ v Ceníku to není daňový doklad.':''));render();dirty();},function(e){S.mailBusy=null;toast('E-mail se nepodařilo odeslat: '+((e&&e.message)||'neznámá chyba'));render();});
+ sendReceipt(receiptData(g)).then(function(r){S.mailed[p]=TODAY;S.mailBusy=null;if(r&&r.log)docLogPut(r.log.id,r.log);toast(r&&r.taxdoc?'Daňový doklad č. '+r.docno+' odeslán na '+g.email+'.':'Potvrzení platby odesláno na '+g.email+'.'+((S.biz&&S.biz.vat&&!(S.biz.dic&&S.biz.name))?' Pozor: bez jména a DIČ v Ceníku to není daňový doklad.':''));render();dirty();},function(e){S.mailBusy=null;toast('E-mail se nepodařilo odeslat: '+((e&&e.message)||'neznámá chyba'));render();});
 };
 A.eetPay=function(p){
  var g=G(p),m=curMethod(g);
@@ -2457,7 +2488,8 @@ S=fresh();
 render();
 /* ---------- Supabase: přihlášení a ukládání ---------- */
 var SB_URL='https://bnckyiveqebzzzxuoluj.supabase.co',SB_KEY='sb_publishable_9-08pVFy82_mNy3rRVh-6w_gUZwOe3I';
-var SB=null,ME='',SBCH=null,RESYNC_T=null;
+var SB=null,ME='',SBCH=null,RESYNC_T=null,DOCLOG={ml:{},st:{}};
+function docLogPut(id,d){if(!id||!d)return false;if(id.indexOf('ml_')===0){DOCLOG.ml[id]=d;return true;}if(id.indexOf('st_')===0){DOCLOG.st[id]=d;return true;}return false;}
 DL={save:function(o){return new Promise(function(res){var b=o.data instanceof Blob?o.data:new Blob([o.data]);var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove();},2000);res();});}};
 function sbErr(e){var c=e&&e.code,s=e&&e.status;return {code:(c==='42501'||s===403)?'invalid_argument':(s===401?'revoked':'unavailable'),message:(e&&e.message)||''};}
 function sbChk(r){if(r&&r.error)throw sbErr(r.error);}
@@ -2474,20 +2506,21 @@ async function sbFetchAll(){
  return out;
 }
 async function sbResync(first){
- var rows=await sbFetchAll(),by={guests:[],stays:[],payments:[],cfg:[]},seen={};
- rows.forEach(function(r){if(by[r.coll]){by[r.coll].push({type:'modified',doc:mkSnap(r.id,r.data)});seen[r.coll+'/'+r.id]=1;}});
+ var rows=await sbFetchAll(),by={guests:[],stays:[],payments:[],cfg:[]},seen={},ch0=false;
+ rows.forEach(function(r){if(r.coll==='cfg'&&r.id!=='main'){if(docLogPut(r.id,r.data))ch0=true;return;}if(by[r.coll]){by[r.coll].push({type:'modified',doc:mkSnap(r.id,r.data)});seen[r.coll+'/'+r.id]=1;}});
  var ch=false;
  COLS.forEach(function(c){
   if(!first)S[c].forEach(function(o){var p=c+'/'+o.id;if(!seen[p]&&LAST[p]!==undefined&&LAST[p]===cj(o))by[c].push({type:'removed',doc:mkSnap(o.id,o)});});
   if(sbApply(c,by[c]))ch=true;
  });
  if(sbApply('cfg',by.cfg))ch=true;
- return ch;
+ return ch||ch0;
 }
 function sbRealtime(){
  SBCH=SB.channel('pz-docs').on('postgres_changes',{event:'*',schema:'public',table:'pz_docs'},function(pl){
   var n=pl.new&&pl.new.coll?pl.new:null,o=pl.old||{};
   var coll=n?n.coll:o.coll,id=n?n.id:o.id;if(!coll||!id)return;
+  if(coll==='cfg'&&id!=='main'){if(n&&docLogPut(id,n.data))remoteRender();return;}
   var chs=pl.eventType==='DELETE'?[{type:'removed',doc:mkSnap(id,{})}]:[{type:'modified',doc:mkSnap(id,n.data)}];
   if(sbApply(coll,chs))remoteRender();
  }).subscribe(function(st){
