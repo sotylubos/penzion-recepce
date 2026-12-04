@@ -592,12 +592,12 @@ html,body,*,*::before,*::after{background-color:#fff!important;background-image:
 .gtr{display:grid!important;grid-template-columns:minmax(160px,1.3fr) 1fr 1fr 110px;align-items:start;gap:16px;width:100%;text-align:left;border:0!important;border-bottom:1px solid #000!important;border-radius:0!important;padding:14px 4px!important;min-height:58px;cursor:pointer}
 .gtr,.gtr *{font-size:19px!important;font-weight:400!important;font-family:inherit!important;font-style:normal!important;line-height:1.35}
 .gtr .gn{text-align:right;white-space:nowrap}
-.gtr .gl{display:none}
+.gtr .gl,.gtr .gcm{display:none}
 .gth{cursor:default;min-height:0;padding:6px 4px!important;border-bottom-width:2px!important}
 .gth,.gth *{font-size:15px!important}
 button.gtr:hover .gm{text-decoration:underline}
 .gnew{align-self:flex-start;border:0!important;padding:14px 4px!important;font-size:19px;text-decoration:underline;cursor:pointer}
-@media (max-width:700px){.gth{display:none!important}.gtr{grid-template-columns:1fr auto;gap:4px 10px}.gtr .gm{grid-column:1;grid-row:1}.gtr .gn{grid-column:2;grid-row:1}.gtr .gf,.gtr .gp{grid-column:1/-1}.gtr .gl{display:inline}.gtr .gf br,.gtr .gp br{display:none}.gtr .gf,.gtr .gp{font-size:17px!important}}
+@media (max-width:700px){.gth{display:none!important}.gtr{grid-template-columns:1fr auto;gap:4px 10px}.gtr .gm{grid-column:1;grid-row:1}.gtr .gn{grid-column:2;grid-row:1}.gtr .gf,.gtr .gp{grid-column:1/-1}.gtr .gl,.gtr .gcm{display:inline}.gtr .gf br,.gtr .gp br{display:none}.gtr .gf,.gtr .gp{font-size:17px!important}}
 </style>
 </head>
 <body>
@@ -927,8 +927,8 @@ function groupListHtml(){
  var rows=S.groupDefs.slice().sort(function(x,y){return x.name.localeCompare(y.name,'cs');}).map(function(d){
   var ls=staysOf(d.key),fut=ls.filter(function(s){return s.to>=TODAY;}),past=ls.filter(function(s){return s.to<TODAY;}).reverse();
   var cs=curStay(d.key),n=groupMembers(d.key,cs).length;
-  var f=fut.length?fut.map(function(s){return rangeTxt(s.from,s.to);}).join('<br>'):'–';
-  var p=past.length?past.slice(0,2).map(function(s){return rangeTxt(s.from,s.to);}).join('<br>')+(past.length>2?'<br>+ další '+(past.length-2):''):'–';
+  var f=fut.length?fut.map(function(s){return rangeTxt(s.from,s.to);}).join('<i class="gcm">, </i><br>'):'–';
+  var p=past.length?past.slice(0,2).map(function(s){return rangeTxt(s.from,s.to);}).join('<i class="gcm">, </i><br>')+(past.length>2?'<i class="gcm">, </i><br>+ další '+(past.length-2):''):'–';
   return '<button class="gtr" data-a="pickGroup" data-p="'+d.key+'"><span class="gm">'+esc(d.name)+'</span><span class="gf"><i class="gl">Chystané: </i>'+f+'</span><span class="gp"><i class="gl">Proběhlé: </i>'+p+'</span><span class="gn">'+n+' '+pl(n,'host','hosté','hostů')+'</span></button>';}).join('');
  var h='<div class="gtab"><div class="gtr gth"><span>Skupina</span><span>Chystané termíny</span><span>Proběhlé termíny</span><span class="gn">Hosté</span></div>'+rows+'</div>';
  return '<div class="col">'+h+'<button class="gnew" data-a="newGroupToggle">+ Nová skupina</button>'+
