@@ -929,15 +929,16 @@ function vKal(){
 function guestRow(g){
  return '<div class="gcard"><div class="grow"><button class="gtoggle" data-a="grpGuest" data-p="'+g.id+'"><span class="av" style="background:'+grpColor(g.grp)+'">'+esc(initials(g.name))+'</span><span class="gtxt"><b>'+esc(dn(g.name))+'</b></span>'+(!g.here?'<span class="tag g">nepřijede</span>':'')+'<span class="pm">›</span></button></div></div>';
 }
+function rangeY(a,b){var x=parse(a),y=parse(b);if(x.getFullYear()!==y.getFullYear())return dm(a)+' '+x.getFullYear()+' – '+dm(b)+' '+y.getFullYear();return rangeTxt(a,b)+' '+y.getFullYear();}
 function groupListHtml(){
  var rows=S.groupDefs.slice().sort(function(x,y){return x.name.localeCompare(y.name,'cs');}).map(function(d){
   var open=S.grpExp===d.key;
   var h='<div class="gtr'+(open?' gop':'')+'"><button class="gtg" data-a="grpExp" data-p="'+d.key+'" aria-expanded="'+(open?'true':'false')+'"><span class="gm">'+esc(d.name)+'</span><span class="ga">'+(open?'▴':'▾')+'</span></button>';
   if(open){
-   var ls=staysOf(d.key),fut=ls.filter(function(s){return s.to>=TODAY;}),past=ls.filter(function(s){return s.to<TODAY;}).reverse();
+   var ls=staysOf(d.key),fut=ls.filter(function(s){return s.to>=TODAY;}),past=ls.filter(function(s){return s.to<TODAY;});
    var cs=curStay(d.key),n=groupMembers(d.key,cs).length;
-   var dl=function(a){return a.length?'<span class="gdts">'+a.map(function(s){return '<button class="gdt" data-a="grpStay" data-p="'+d.key+'|'+s.id+'" title="Otevřít skupinu v tomto termínu">'+rangeTxt(s.from,s.to)+'</button>';}).join('')+'</span>':'žádné';};
-   h+='<div class="gdet2"><div><span class="gk">Chystané termíny</span><span>'+dl(fut)+'</span></div><div><span class="gk">Proběhlé termíny</span><span>'+dl(past)+'</span></div><div><span class="gk">Hosté'+(cs?' ('+rangeTxt(cs.from,cs.to)+')':'')+'</span><span>'+n+' '+pl(n,'host','hosté','hostů')+'</span></div>'+
+   var dl=function(a){return a.length?'<span class="gdts">'+a.map(function(s){return '<button class="gdt" data-a="grpStay" data-p="'+d.key+'|'+s.id+'" title="Otevřít skupinu v tomto termínu">'+rangeY(s.from,s.to)+'</button>';}).join('')+'</span>':'žádné';};
+   h+='<div class="gdet2"><div><span class="gk">Proběhlé termíny</span><span>'+dl(past)+'</span></div><div><span class="gk">Chystané termíny</span><span>'+dl(fut)+'</span></div><div><span class="gk">Hosté'+(cs?' ('+rangeY(cs.from,cs.to)+')':'')+'</span><span>'+n+' '+pl(n,'host','hosté','hostů')+'</span></div>'+
      '<button class="gopen" data-a="pickGroup" data-p="'+d.key+'">Otevřít skupinu ›</button></div>';
   }
   return h+'</div>';}).join('');
