@@ -971,7 +971,7 @@ function payPanel(g){
  if(!g.paid){
   h+=step('Potvrďte, že host zaplatil')+'<div class="cbox"><span class="chint">'+(bk?'Nejdřív se podívejte do banky, jestli peníze opravdu přišly.':'Až host předá peníze, klepněte na tlačítko níže.')+' <b>Teprve vaším klepnutím se platba zapíše.</b></span><span class="point" aria-hidden="true">👇</span><button class="paybtn cta" style="background:'+METHODS[m][1]+'" data-a="doPay" data-p="'+g.id+'"><span class="ck2">✓</span><span class="ct"><b>Potvrď, že peníze přišly nebo že platba proběhla</b><small>Klepnutím zapíšete platbu · '+METHODS[m][0]+'</small></span></button></div>';
  } else h+='<div class="note g" style="font-size:15px">Klikli jste omylem nebo host zaplatí jinak? Vyberte výše jiný způsob platby, nebo platbu vraťte zpět.</div><button class="btn red big" style="width:100%" data-a="undoPay" data-p="'+g.id+'">↩ Vrátit zpět (platba neproběhla)</button>';
- h+='<div class="row wrap actrow"><button class="btn big '+(mailed?'green':'teal')+'" data-a="doMail" data-p="'+g.id+'">'+(S.mailBusy===g.id?'Odesílám…':(mailed?'Potvrzení odesláno ✓ (poslat znovu)':'Poslat potvrzení platby e-mailem'))+'</button><button class="btn big" style="background:'+(eetNA?'#9AA3B5':(rec&&rec.eet==='ok'?'#37855A':(rec&&rec.eet==='err'?'#9C3B37':'#BC4B47')))+'" data-a="eetPay" data-p="'+g.id+'">'+(eetNA?'EET se netýká':(rec&&rec.eet==='ok'?'EET odesláno ✓':(rec&&rec.eet==='err'?'Chyba EET – zkusit znovu':'Odeslat do EET')))+'</button></div></div>';
+ h+='<div class="row wrap actrow"><button class="btn big '+(mailed?'green':'teal')+'" data-a="doMail" data-p="'+g.id+'">'+(S.mailBusy===g.id?'Chvilku…':(mailed?'Potvrzení odesláno ✓ (poslat znovu)':'Poslat potvrzení platby e-mailem'))+'</button><button class="btn big" style="background:'+(eetNA?'#9AA3B5':(rec&&rec.eet==='ok'?'#37855A':(rec&&rec.eet==='err'?'#9C3B37':'#BC4B47')))+'" data-a="eetPay" data-p="'+g.id+'">'+(eetNA?'EET se netýká':(rec&&rec.eet==='ok'?'EET odesláno ✓':(rec&&rec.eet==='err'?'Chyba EET – zkusit znovu':'Odeslat do EET')))+'</button></div></div>';
  return h;
 }
 function billSummary(g){
@@ -1367,7 +1367,7 @@ function render(){
  app.innerHTML='<div class="app"><nav class="side'+(S.navOpen?' open':'')+'"><div class="logo"><i>9</i><div><b>Na Devítce</b><span>penzion · recepce</span></div></div>'+
   '<button class="burger" data-a="menu" aria-label="Hlavní menu" aria-expanded="'+(S.navOpen?'true':'false')+'"><span class="bl"><i></i><i></i><i></i></span><b>Menu</b></button>'+
   '<div class="navs">'+nav+'</div></nav>'+(S.navOpen?'<div class="navbd" data-a="menu"></div>':'')+
-  '<div class="main"><div class="top"><div><h1>'+TITLES[S.screen]+'</h1><small>'+DN[parse(TODAY).getDay()].toLowerCase()+' '+dmy(TODAY)+'</small></div>'+syncChip()+'</div><div class="scroll'+(S.screen==='kal'?' fit':'')+'">'+body+'</div></div></div>'+(S.sigFor?vSig():'')+askHtml();
+  '<div class="main"><div class="top"><div><h1>'+TITLES[S.screen]+'</h1><small>'+DN[parse(TODAY).getDay()].toLowerCase()+' '+dmy(TODAY)+'</small></div>'+syncChip()+'</div><div class="scroll'+(S.screen==='kal'?' fit':'')+'">'+body+'</div></div></div>'+(S.sigFor?vSig():'')+mailPrevHtml()+askHtml();
  var sc=app.querySelector('.scroll');if(sc)sc.scrollTop=S.scrollTop?0:st;S.scrollTop=false;
  var ntw=app.querySelector('.tlw');if(ntw){if(okey&&okey===ntw.dataset.k){ntw.scrollLeft=osx;ntw.scrollTop=osy;}else{var inn=ntw.querySelector('.tlin'),lw=104;ntw.scrollLeft=Math.max(0,Number(ntw.dataset.sx||0)*((inn?inn.scrollWidth:ntw.scrollWidth)-lw)-30);}}
  if(S.scrollToId){var se=document.getElementById(S.scrollToId);if(se)se.scrollIntoView({block:'start'});S.scrollToId=null;}
@@ -1600,6 +1600,11 @@ function arm(k,t){if(S.delArm!==k){S.delArm=k;toast(t);return true;}S.delArm=nul
 /* velké potvrzovací okno před smazáním nebo zrušením */
 var ASK=null;
 function ask(t,y,f){ASK={t:t,y:y,f:f};}
+function mailPrevHtml(){var m=S.mailPrev;if(!m)return '';
+ return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc" style="max-width:760px;width:calc(100% - 24px);max-height:calc(100vh - 24px);overflow:auto"><b style="font-size:22px">Opravdu poslat tento e-mail?</b>'+
+  '<div style="font-size:17px;line-height:1.5"><b>Komu:</b> '+esc(m.to)+'<br><b>Předmět:</b> '+esc(m.subject)+'</div>'+
+  '<iframe title="Náhled e-mailu" sandbox="" srcdoc="'+esc(m.html)+'" style="width:100%;height:45vh;min-height:240px;border:3px solid #3A72AE;border-radius:14px;background:#fff"></iframe>'+
+  '<button class="btn green big" data-a="mailSend">✉ Ano, odeslat e-mail</button><button class="btn yellow big" data-a="mailCancel">Ne, neposílat</button></div></div>';}
 function askHtml(){if(!ASK)return '';return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc"><b>'+esc(ASK.t)+'</b><button class="btn green big" data-a="askNo">Ne, nechat jak je</button><button class="btn red big" data-a="askYes">'+esc(ASK.y)+'</button></div></div>';}
 A.askNo=function(){ASK=null;toast('Nic se nezměnilo.');};
 A.askYes=function(){var f=ASK&&ASK.f;ASK=null;if(f)f();};
@@ -2061,6 +2066,12 @@ A.doMail=function(p){
  if(!g.paid){toast('Nejdřív zapište platbu, potvrzení se posílá až po zaplacení.');return;}
  if(!g.email){toast('Host nemá vyplněný e-mail.');return;}
  if(typeof sendReceipt!=='function'){S.mailed[p]=TODAY;toast('V téhle verzi se e-maily neodesílají.');return;}
+ if(S.mailBusy)return;S.mailBusy=p;S.mailPrev=null;try{flush();}catch(x){}toast('Připravuji náhled e-mailu…');
+ sendReceipt(Object.assign(receiptData(g),{preview:true})).then(function(r){S.mailBusy=null;if(!r||!r.html){toast('Náhled se nepodařilo připravit.');render();return;}S.mailPrev={gid:p,to:r.to||g.email,subject:r.subject||'',html:r.html};render();},function(e){S.mailBusy=null;toast('Náhled se nepodařilo připravit: '+((e&&e.message)||'neznámá chyba'));render();});
+};
+A.mailCancel=function(){S.mailPrev=null;toast('E-mail se neodeslal.');};
+A.mailSend=function(){
+ var mp=S.mailPrev;if(!mp)return;var p=mp.gid,g=G(p);S.mailPrev=null;if(!g)return;
  if(S.mailBusy)return;S.mailBusy=p;toast('Odesílám potvrzení na '+g.email+'…');
  sendReceipt(receiptData(g)).then(function(r){S.mailed[p]=TODAY;S.mailBusy=null;toast(r&&r.taxdoc?'Daňový doklad č. '+r.docno+' odeslán na '+g.email+'.':'Potvrzení platby odesláno na '+g.email+'.'+((S.biz&&S.biz.vat&&!(S.biz.dic&&S.biz.name))?' Pozor: bez jména a DIČ v Ceníku to není daňový doklad.':''));render();dirty();},function(e){S.mailBusy=null;toast('E-mail se nepodařilo odeslat: '+((e&&e.message)||'neznámá chyba'));render();});
 };
