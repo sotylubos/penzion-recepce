@@ -588,16 +588,19 @@ html,body,*,*::before,*::after{background-color:#fff!important;background-image:
 .bar.sel,.bar.sel *,.dlr.sel,.dlr.sel *,.tl.sel,.tl.sel *,.wkr.sel,.wkr.sel *,.ibtn[aria-expanded=true],.ibtn[aria-expanded=true] *{background-color:#000!important;color:#fff!important}
 
 #zkusebni{background-color:#000!important;color:#fff!important;opacity:1}
-.gtab{display:flex;flex-direction:column;width:100%;max-width:1100px}
-.gtr{display:grid!important;grid-template-columns:minmax(160px,1.3fr) 1fr 1fr 110px;align-items:start;gap:16px;width:100%;text-align:left;border:0!important;border-bottom:1px solid #000!important;border-radius:0!important;padding:14px 4px!important;min-height:58px;cursor:pointer}
-.gtr,.gtr *{font-size:19px!important;font-weight:400!important;font-family:inherit!important;font-style:normal!important;line-height:1.35}
-.gtr .gn{text-align:right;white-space:nowrap}
-.gtr .gl,.gtr .gcm{display:none}
-.gth{cursor:default;min-height:0;padding:6px 4px!important;border-bottom-width:2px!important}
-.gth,.gth *{font-size:15px!important}
-button.gtr:hover .gm{text-decoration:underline}
+.gtab{display:flex;flex-direction:column;width:100%;max-width:720px}
+.gtr{border-bottom:1px solid #000!important}
+.gtr,.gtr *{font-size:20px!important;font-weight:400!important;font-family:inherit!important;font-style:normal!important;line-height:1.35}
+.gtg{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;border:0!important;border-radius:0!important;padding:16px 4px!important;min-height:60px;cursor:pointer}
+.gtg[aria-expanded=true],.gtg[aria-expanded=true] *{background-color:#fff!important;color:#000!important}
+.gtg .gm{flex:1}
+.gtg:hover .gm{text-decoration:underline}
+.gdet2{display:flex;flex-direction:column;gap:10px;padding:0 4px 18px 4px}
+.gdet2>div{display:grid;grid-template-columns:230px 1fr;gap:12px}
+.gdet2 .gk,.gdet2 .gk *{font-size:16px!important}
+.gopen{align-self:flex-start;border:2px solid #000!important;border-radius:12px!important;padding:10px 18px!important;cursor:pointer;margin-top:4px}
 .gnew{align-self:flex-start;border:0!important;padding:14px 4px!important;font-size:19px;text-decoration:underline;cursor:pointer}
-@media (max-width:700px){.gth{display:none!important}.gtr{grid-template-columns:1fr auto;gap:4px 10px}.gtr .gm{grid-column:1;grid-row:1}.gtr .gn{grid-column:2;grid-row:1}.gtr .gf,.gtr .gp{grid-column:1/-1}.gtr .gl,.gtr .gcm{display:inline}.gtr .gf br,.gtr .gp br{display:none}.gtr .gf,.gtr .gp{font-size:17px!important}}
+@media (max-width:560px){.gdet2>div{grid-template-columns:1fr;gap:0}}
 </style>
 </head>
 <body>
@@ -925,13 +928,17 @@ function guestRow(g){
 }
 function groupListHtml(){
  var rows=S.groupDefs.slice().sort(function(x,y){return x.name.localeCompare(y.name,'cs');}).map(function(d){
-  var ls=staysOf(d.key),fut=ls.filter(function(s){return s.to>=TODAY;}),past=ls.filter(function(s){return s.to<TODAY;}).reverse();
-  var cs=curStay(d.key),n=groupMembers(d.key,cs).length;
-  var f=fut.length?fut.map(function(s){return rangeTxt(s.from,s.to);}).join('<i class="gcm">, </i><br>'):'–';
-  var p=past.length?past.slice(0,2).map(function(s){return rangeTxt(s.from,s.to);}).join('<i class="gcm">, </i><br>')+(past.length>2?'<i class="gcm">, </i><br>+ další '+(past.length-2):''):'–';
-  return '<button class="gtr" data-a="pickGroup" data-p="'+d.key+'"><span class="gm">'+esc(d.name)+'</span><span class="gf"><i class="gl">Chystané: </i>'+f+'</span><span class="gp"><i class="gl">Proběhlé: </i>'+p+'</span><span class="gn">'+n+' '+pl(n,'host','hosté','hostů')+'</span></button>';}).join('');
- var h='<div class="gtab"><div class="gtr gth"><span>Skupina</span><span>Chystané termíny</span><span>Proběhlé termíny</span><span class="gn">Hosté</span></div>'+rows+'</div>';
- return '<div class="col">'+h+'<button class="gnew" data-a="newGroupToggle">+ Nová skupina</button>'+
+  var open=S.grpExp===d.key;
+  var h='<div class="gtr'+(open?' gop':'')+'"><button class="gtg" data-a="grpExp" data-p="'+d.key+'" aria-expanded="'+(open?'true':'false')+'"><span class="gm">'+esc(d.name)+'</span><span class="ga">'+(open?'▴':'▾')+'</span></button>';
+  if(open){
+   var ls=staysOf(d.key),fut=ls.filter(function(s){return s.to>=TODAY;}),past=ls.filter(function(s){return s.to<TODAY;}).reverse();
+   var cs=curStay(d.key),n=groupMembers(d.key,cs).length;
+   var dl=function(a){return a.length?a.map(function(s){return rangeTxt(s.from,s.to);}).join(', '):'žádné';};
+   h+='<div class="gdet2"><div><span class="gk">Chystané termíny</span><span>'+dl(fut)+'</span></div><div><span class="gk">Proběhlé termíny</span><span>'+dl(past)+'</span></div><div><span class="gk">Hosté'+(cs?' ('+rangeTxt(cs.from,cs.to)+')':'')+'</span><span>'+n+' '+pl(n,'host','hosté','hostů')+'</span></div>'+
+     '<button class="gopen" data-a="pickGroup" data-p="'+d.key+'">Otevřít skupinu ›</button></div>';
+  }
+  return h+'</div>';}).join('');
+ return '<div class="col"><div class="gtab">'+rows+'</div><button class="gnew" data-a="newGroupToggle">+ Nová skupina</button>'+
   (S.newGroupOpen?'<div class="card" style="padding:14px">'+fi('ngName','Název skupiny','např. Jóga Brno')+'<button class="btn big" data-a="newGroup">Založit</button></div>':'')+'</div>';
 }
 function removeBtns(g){
@@ -1985,6 +1992,7 @@ A.payStay=function(p){
  if(s.grp==='indiv'&&gs.length&&gs[0])S.payOpen=gs[0].id;else S.open['pg:'+s.grp]=true;
 };
 /* skupiny */
+A.grpExp=function(p){S.grpExp=S.grpExp===p?null:p;};
 A.pickGroup=function(p){S.delArm=null;S.grp=p;S.grpOpen=true;S.grpGuest=null;S.query='';S.scrollTop=true;S.menuMsg='';S.newGuestOpen=false;S.form={};};
 A.grpBack=function(){S.delArm=null;S.grpOpen=false;S.grpGuest=null;S.query='';S.newGuestOpen=false;S.scrollTop=true;};
 A.grpGuest=function(p){S.delArm=null;S.grpGuest=p;S.scrollTop=true;};
