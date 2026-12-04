@@ -588,7 +588,8 @@ html,body,*,*::before,*::after{background-color:#fff!important;background-image:
 .bar.sel,.bar.sel *,.dlr.sel,.dlr.sel *,.tl.sel,.tl.sel *,.wkr.sel,.wkr.sel *,.ibtn[aria-expanded=true],.ibtn[aria-expanded=true] *{background-color:#000!important;color:#fff!important}
 
 #zkusebni{background-color:#000!important;color:#fff!important;opacity:1}
-.gtab{columns:400px;column-gap:40px;width:100%}
+.gtab{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;width:100%;max-width:1100px}
+@media (max-width:820px){.gtab{grid-template-columns:1fr}}
 .gtr{display:grid!important;grid-template-columns:130px 1fr auto;align-items:center;gap:14px;width:100%;break-inside:avoid;text-align:left;border:0!important;border-bottom:1px solid #000!important;border-radius:0!important;padding:14px 4px!important;min-height:58px;cursor:pointer}
 .gtr,.gtr *{font-size:19px!important;font-weight:400!important;font-family:inherit!important;line-height:1.25}
 .gtr .gn{text-align:right;white-space:nowrap}
