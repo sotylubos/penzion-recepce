@@ -1175,7 +1175,7 @@ function vPrice(){
 }
 
 /* ---------- tržby a DPH ---------- */
-function vatRate(k,duzp){if(k==='pp')return null;if(k==='ka')return duzp>='2027-01-01'?12:21;if(['ub','di','st','sn','ob','ve','pes'].indexOf(k)>=0)return 12;return 21;}
+function vatRate(k,duzp){if(k==='pp')return null;if(k==='ka')return duzp>='2027-01-01'?12:21;if(['ub','ux','di','st','sn','ob','ve','pes'].indexOf(k)>=0)return 12;return 21;}
 function m2(n){return n.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
 function r2(n){return Math.round(n*100)/100;}
 function rvRange(){
@@ -1256,7 +1256,7 @@ function vTrzby(){
  return '<div class="col"><div class="card"><div class="row wrap"><span class="small b">Období:</span>'+pch.map(function(c){return chip(c[1],'rvP',c[0],P===c[0],'#1E1E1E');}).join('')+'</div>'+nav+
   fold('rvf','Filtry','skupina a způsob platby',  '<div class="row wrap"><span class="small b">Skupina:</span>'+gch.map(function(c){return chip(esc(c[1]),'rvG',c[0],f===c[0],c[2]);}).join('')+'</div><div class="row wrap"><span class="small b">Platba:</span>'+mch.map(function(c){return chip(c[1],'rvM',c[0],mt===c[0],c[2]);}).join('')+'</div>',false,'#3C3C3C')+'</div>'+
   '<div class="card" style="background:#3C3C3C;color:#FFFFFF"><span style="font-size:16px;font-weight:800">Tržby celkem · '+esc(rvLabel())+'</span><b style="font-size:38px;font-weight:900">'+kc(T.total)+'</b><span style="font-size:16px;font-weight:800">'+n+' '+pl(n,'platba','platby','plateb')+' · základ '+kc(base)+' · DPH '+kc(vat)+' · místní poplatek '+kc(T.exempt)+'</span></div>'+
-  (n?'<div class="card">'+vatTab+'</div>'+fold('rvi','Rozpis podle položek',D.items.length+' '+pl(D.items.length,'položka','položky','položek'),itTab,false,'#1E1E1E')+fold('rvm','Podle způsobu platby','',mtTab,false,'#3C3C3C')+fold('rvl','Jednotlivé platby',n+'',list,false,'#3C3C3C')+'<div class="card">'+ex+'<span class="small">Sazby DPH: ubytování, jídlo a pes 12 %, káva 21 % (od 1. 1. 2027 12 %), ostatní položky 21 %; místní poplatek je mimo DPH. Ceny jsou s DPH, základ a daň se dopočítají. Tržby se berou podle data přijetí platby.</span></div>':'<div class="note p" style="text-align:center">V tomto období a výběru není žádná platba.</div>')+docsBlock()+'</div>';
+  (n?'<div class="card">'+vatTab+'</div>'+fold('rvi','Rozpis podle položek',D.items.length+' '+pl(D.items.length,'položka','položky','položek'),itTab,false,'#1E1E1E')+fold('rvm','Podle způsobu platby','',mtTab,false,'#3C3C3C')+fold('rvl','Jednotlivé platby',n+'',list,false,'#3C3C3C')+'<div class="card">'+ex+'<span class="small">Sazby DPH: ubytování (i extra pokoj), jídlo a pes 12 %, káva 21 % (od 1. 1. 2027 12 %), ostatní položky 21 %; místní poplatek je mimo DPH. Ceny jsou s DPH, základ a daň se dopočítají. Tržby se berou podle data přijetí platby.</span></div>':'<div class="note p" style="text-align:center">V tomto období a výběru není žádná platba.</div>')+docsBlock()+'</div>';
 }
 function rvExport(){
  var D=rvData(),T=D.tot,rows=[],E=['','','','',''];
