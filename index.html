@@ -720,13 +720,20 @@ function compFields(g,i){
  return '<div class="fg">'+[['first','Jméno','text',''],['last','Příjmení','text',''],['addr','Adresa bydliště','text','ulice, číslo, město, PSČ'],['doc',c.foreign?'Číslo pasu nebo dokladu':'Číslo občanky nebo pasu','text','např. 123456789'],['born','Datum narození','date','']].map(function(f){var id='cp_'+g.id+'_'+i+f[0];return '<div class="fld"><label for="'+id+'">'+f[1]+'</label><input '+(f[2]==='date'?'type="date" ':'')+'class="inp w" id="'+id+'" data-cb="'+g.id+'|'+i+'|'+f[0]+'" value="'+esc(c[f[0]]||'')+'"'+(f[3]?' placeholder="'+f[3]+'"':'')+' autocomplete="off"></div>';}).join('')+'</div>'+
   '<div class="row wrap" style="align-items:flex-end">'+natPick('c|'+g.id+'|'+i)+(c.foreign?'<span class="small" style="flex:1;min-width:200px">Hlásí se cizinecké policii (stránka Ubyport).</span>':'')+'</div>';
 }
+function compBtns(g){
+ var can=!g.only&&(g.persons||1)>1;
+ return '<div class="row wrap"><button class="btn green big" data-a="compAdd" data-p="'+g.id+'">＋ Přidat osobu</button>'+(can?'<button class="btn red" data-a="compDel" data-p="'+g.id+'">− Odebrat poslední osobu</button>':'')+'</div>';
+}
 function compBlock(g){
- var n=compN(g);if(!n)return '';
+ if(g.only)return '';
+ var n=compN(g);
+ if(!n)return '<div class="card" style="padding:0;background:transparent;box-shadow:none"><div class="row wrap" style="gap:10px;align-items:center"><button class="btn green big" data-a="compAdd" data-p="'+g.id+'">👥 ＋ Přidat osobu k hostovi</button>'+infoI('cpi0:'+g.id,'Přidá další osobu, která bydlí s hostem (libovolný počet, Čech i cizinec). Každá dostane vlastní řádek v knize hostů. Počet osob se zvýší i v účtu a platí za ni hlavní host.','#3A72AE')+'</div></div>';
  var h='',bad=0;
  for(var i=0;i<n;i++){var c=compGet(g,i,false);if(compMiss(c).length)bad++;
   h+='<div class="panel" style="background:#F2F6FB"><b style="font-size:18px;font-weight:900">Doprovod '+(i+1)+(compName(c)?': '+esc(compName(c)):'')+'</b>'+compFields(g,i)+'</div>';}
+ h+=compBtns(g);
  var sub=bad?'<span>⚠ doplnit údaje: '+bad+' z '+n+'</span>':'vše vyplněno ✓';
- return '<div class="card '+(bad?'gd-miss':'gd-ok')+'" style="padding:0;background:transparent;box-shadow:none">'+fold('cp:'+g.id,'👥 Doprovod na pokoji ('+n+' '+pl(n,'osoba','osoby','osob')+')',sub,infoI('cpi:'+g.id,'Lidé, kteří bydlí s hostem (počet osob a extra pokoj nastavíte v účtu). Vyplňte jim stejné údaje jako hostovi. Objeví se v knize hostů a cizinci i v Ubyportu. Platí za ně hlavní host.','#3A72AE')+h,false,'#3A72AE')+'</div>';
+ return '<div class="card '+(bad?'gd-miss':'gd-ok')+'" style="padding:0;background:transparent;box-shadow:none">'+fold('cp:'+g.id,'👥 Doprovod na pokoji ('+n+' '+pl(n,'osoba','osoby','osob')+')',sub,infoI('cpi:'+g.id,'Lidé, kteří bydlí s hostem (libovolný počet, Čech i cizinec). Vyplňte jim stejné údaje jako hostovi. Každý má vlastní řádek v knize hostů a cizinci i v Ubyportu. Platí za ně hlavní host. Potvrzení o platbě se defaultně píše na hlavního hosta, příjemce jde změnit při odeslání.','#3A72AE')+h,false,'#3A72AE')+'</div>';
 }
 function departed(){var lim=addDays(TODAY,-60);return S.guests.filter(function(x){if(!x.here||!stayOf(x)||!stayed(x))return false;var d=guestDates(x);return d.to<TODAY&&d.to>=lim;}).sort(function(a,b){var x=guestDates(a).to,y=guestDates(b).to;return x<y?1:(x>y?-1:sk(a.name).localeCompare(sk(b.name),'cs'));});}
 function isGone(g){var s=stayOf(g);return !!(s&&guestDates(g).to<TODAY);}
@@ -1702,10 +1709,16 @@ function arm(k,t){if(S.delArm!==k){S.delArm=k;toast(t);return true;}S.delArm=nul
 /* velké potvrzovací okno před smazáním nebo zrušením */
 var ASK=null;
 function ask(t,y,f){ASK={t:t,y:y,f:f};}
+function mpWho(m){var g=G(m.gid);if(!g)return '';var opts=[{n:g.name,l:'👤 '+dn(g.name)+' (hlavní host)'}];
+ for(var i=0;i<compN(g);i++){var c=compGet(g,i,false);if(c&&compName(c))opts.push({n:compName(c),l:'👥 '+compName(c)});}
+ if(opts.length<2)return '';
+ return '<div class="row wrap"><span class="small b">Potvrzení na jméno:</span>'+opts.map(function(o){return chip(esc(o.l),'mpWho',o.n,m.recv===o.n,'#3A72AE');}).join('')+'</div>';}
+A.mpWho=function(p){var m=S.mailPrev;if(!m||m.view)return;m.recv=p;var seq=(m.seq=(m.seq||0)+1);
+ sendReceipt(Object.assign(mpData(m),{preview:true})).then(function(r){if(S.mailPrev!==m||m.seq!==seq||!r||!r.html)return;m.html=r.html;var f=document.querySelector('.askc iframe');if(f)f.srcdoc=r.html;},function(){toast('Náhled se nepodařilo obnovit.');});};
 function mailPrevHtml(){var m=S.mailPrev;if(!m)return '';
  return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc" style="max-width:760px;width:calc(100% - 24px);max-height:calc(100vh - 24px);overflow:auto"><b style="font-size:22px">'+(m.view?'Doklad '+esc(m.docno||'')+(m.storno?' – STORNOVÁN':''):'Opravdu poslat tento e-mail?')+'</b>'+(m.view?'<span class="small">Pro uložení do PDF zvolte v okně tisku místo tiskárny „Uložit jako PDF“.</span>':'')+
   '<div style="font-size:17px;line-height:1.5"><b>Komu:</b> '+esc(m.to)+'<br><b>Předmět:</b> '+esc(m.subject)+(m.view?'':'<br><b>Příloha:</b> PDF (A5) '+esc(m.att||'')+' '+infoI('mpinfo','Potvrzení o platbě jde hostovi jako PDF ve formátu A5 (jde pohodlně vytisknout) a zároveň je v těle e-mailu. Údaje níže můžete před odesláním upravit, náhled se po opuštění políčka sám obnoví.','#3A72AE'))+'</div>'+
-  (m.view?'':'<div class="fg"><div class="fld"><label for="mp_recv">Přijato od (jméno a příjmení)</label><input class="inp w" id="mp_recv" data-mp="recv" value="'+esc(m.recv)+'"></div><div class="fld"><label for="mp_emp">Zaměstnavatel (nepovinné, název ručně)</label><input class="inp w" id="mp_emp" data-mp="employer" value="'+esc(m.employer)+'" placeholder="např. Nemocnice Žďár nad Sázavou"></div><div class="fld" style="grid-column:1/-1"><label for="mp_pur">Účel platby</label><input class="inp w" id="mp_pur" data-mp="purpose" value="'+esc(m.purposeEdited?m.purposeFull:mpPurpose(m))+'"></div></div>')+
+  (m.view?'':mpWho(m)+'<div class="fg"><div class="fld"><label for="mp_recv">Přijato od (jméno a příjmení)</label><input class="inp w" id="mp_recv" data-mp="recv" value="'+esc(m.recv)+'"></div><div class="fld"><label for="mp_emp">Zaměstnavatel (nepovinné, název ručně)</label><input class="inp w" id="mp_emp" data-mp="employer" value="'+esc(m.employer)+'" placeholder="např. Nemocnice Žďár nad Sázavou"></div><div class="fld" style="grid-column:1/-1"><label for="mp_pur">Účel platby</label><input class="inp w" id="mp_pur" data-mp="purpose" value="'+esc(m.purposeEdited?m.purposeFull:mpPurpose(m))+'"></div></div>')+
   '<iframe title="Náhled e-mailu" sandbox="" srcdoc="'+esc(m.html)+'" style="width:100%;height:45vh;min-height:240px;border:3px solid #3A72AE;border-radius:14px;background:#fff"></iframe>'+
   (m.view?'<button class="btn blue big" data-a="docPrint">🖨 Vytisknout / uložit jako PDF</button><button class="btn yellow big" data-a="mailClose">Zavřít</button>':'<button class="btn green big" data-a="mailSend">✉ Ano, odeslat e-mail</button><button class="btn yellow big" data-a="mailCancel">Ne, neposílat</button>')+'</div></div>';}
 function askHtml(){if(!ASK)return '';return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc"><b>'+esc(ASK.t)+'</b><button class="btn green big" data-a="askNo">Ne, nechat jak je</button><button class="btn red big" data-a="askYes">'+esc(ASK.y)+'</button></div></div>';}
@@ -2075,6 +2088,8 @@ A.resetPrice=function(p){var a=p.split('|'),g=G(a[0]);ask('Vrátit cenu hosta �
 A.xdel=function(p){var a=p.split('|'),g=G(a[0]);var x0=(g.extra||[]).filter(function(x){return x.id===a[1];})[0];ask('Smazat položku „'+(x0&&x0.name?x0.name:'bez názvu')+'“ z účtu hosta „'+dn(g.name)+'“?','Ano, smazat položku',function(){g.extra=(g.extra||[]).filter(function(x){return x.id!==a[1];});syncPay(g);});};
 A.xq=function(p){var a=p.split('|'),g=G(a[0]),x=(g.extra||[]).filter(function(e){return e.id===a[1];})[0];if(x)x.qty=Math.max(1,(x.qty||1)+Number(a[2]));syncPay(g);};
 /* platba */
+A.compAdd=function(p){var g=G(p);if(!g)return;A.persons(g.id+'|1');S.open['cp:'+g.id]=true;toast('Osoba přidána. Vyplňte jí údaje v části Doprovod.');};
+A.compDel=function(p){var g=G(p);if(!g||(g.persons||1)<2)return;var i=compN(g)-1,c=compGet(g,i,false);ask('Odebrat poslední osobu'+(c&&compName(c)?' ('+compName(c)+')':'')+' z doprovodu? Údaje se jen skryjí, nemažou.','Ano, odebrat',function(){A.persons(g.id+'|-1');});};
 A.persons=function(p){var a=p.split('|'),g=G(a[0]),old=g.persons;g.persons=Math.max(1,old+Number(a[1]));var df=g.persons-old;if(df&&!g.only)g.bill.pp=Math.max(0,(g.bill.pp||0)+df*nightsOf(g));syncPay(g);};
 A.xroom=function(p){var a=p.split('|'),g=G(a[0]),old=xrOf(g);g.xr=Math.max(0,Math.min(5,old+Number(a[1])));var df=g.xr-old;if(df&&!g.only){var n=nightsOf(g);g.bill.pp=Math.max(0,(g.bill.pp||0)+df*n);g.bill.ux=Math.max(0,(g.bill.ux||0)+df*n);}syncPay(g);};
 A.billItem=function(p){var a=p.split('|');S.billItem=S.billItem||{};S.billItem[a[0]]=S.billItem[a[0]]===a[1]?null:a[1];S.open['pb:'+a[0]]=true;if(S.billItem[a[0]])S.scrollToId='bitem_'+a[0];};
