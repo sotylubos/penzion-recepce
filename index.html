@@ -2191,7 +2191,7 @@ A.doMail=function(p){
  if(!g.email){toast('Host nemá vyplněný e-mail.');return;}
  if(typeof sendReceipt!=='function'){S.mailed[p]=TODAY;toast('V téhle verzi se e-maily neodesílají.');return;}
  if(S.mailBusy)return;S.mailBusy=p;S.mailPrev=null;try{flush();}catch(x){}toast('Připravuji náhled e-mailu…');
- var m0={gid:p,recv:g.name,employer:'',purposeBase:(g.grp==='indiv'?'Ubytování':'Ubytování v rámci terapeutického výcviku'),purposeEdited:false,purposeFull:''};
+ var m0={gid:p,recv:g.name,employer:'',purposeBase:(g.grp==='indiv'?'Ubytování':'ubytování v rámci terapeutického výcviku'),purposeEdited:false,purposeFull:''};
  sendReceipt(Object.assign(mpData(m0),{preview:true})).then(function(r){S.mailBusy=null;if(!r||!r.html){toast('Náhled se nepodařilo připravit.');render();return;}m0.to=r.to||g.email;m0.subject=r.subject||'';m0.html=r.html;m0.att=r.attachment||'';S.mailPrev=m0;render();},function(e){S.mailBusy=null;toast('Náhled se nepodařilo připravit: '+((e&&e.message)||'neznámá chyba'));render();});
 };
 A.mailCancel=function(){S.mailPrev=null;toast('E-mail se neodeslal.');};
