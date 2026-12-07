@@ -1446,6 +1446,20 @@ function receiptData(g){
  var d=guestDates(g),rec=S.payments.filter(function(x){return x.gid===g.id;})[0];
  return {gid:g.id,method:g.paid,methodName:METHODS[g.paid]?METHODS[g.paid][0]:'',date:rec?rec.date:TODAY,from:d.from,to:d.to,total:total(g),lines:lines};
 }
+/* 2. pád jména pro „zaměstnance …“ (odhad, jde v náhledu přepsat) */
+function gen2w(w,first){
+ if(!w)return w;var l=w.toLowerCase();
+ if(/ová$/.test(l))return w.slice(0,-1)+'é';if(/[áé]$/.test(l)&&!/ie$/.test(l))return w.slice(0,-1)+'é';
+ if(/ý$/.test(l))return w.slice(0,-1)+'ého';if(/í$/.test(l))return w+'ho';
+ if(/a$/.test(l))return w.slice(0,-1)+'y';
+ if(/(ie|e|o|u|ů|y|i)$/.test(l))return w;
+ if(/ek$/.test(l)&&w.length>3)return w.slice(0,-2)+'ka';if(/el$/.test(l)&&w.length>3)return w.slice(0,-2)+'la';if(/ec$/.test(l)&&w.length>3)return w.slice(0,-2)+'ce';
+ if(/[šžčřcjťďňs]$/.test(l)||/[šžčřcjťďň]$/.test(l))return w+'e';
+ return w+'a';
+}
+function gen2(name){return String(name||'').trim().split(/\s+/).map(gen2w).join(' ');}
+function mpPurpose(m){var p=(m.purposeBase||'').trim();return p+(m.employer&&m.employer.trim()?' zaměstnance '+gen2(m.recv):'');}
+function mpData(m){var g=G(m.gid);return Object.assign(receiptData(g),{recv:m.recv,employer:m.employer,purpose:m.purposeEdited?m.purposeFull:mpPurpose(m)});}
 function bankState(){var b=S.bank||{};if(!b.acc)return 'Číslo účtu zatím chybí, QR platba nejde.';var ib=ibanOf(b.acc);return ib?'Účet '+ibanTxt(ib)+' ✓':'Číslo účtu nevypadá správně, zkontrolujte ho.';}
 function bankCard(){
  var b=S.bank,def=!ibanOf(b.acc)&&!mob(),o=isOpen('bank',def);
@@ -1626,7 +1640,8 @@ var ASK=null;
 function ask(t,y,f){ASK={t:t,y:y,f:f};}
 function mailPrevHtml(){var m=S.mailPrev;if(!m)return '';
  return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc" style="max-width:760px;width:calc(100% - 24px);max-height:calc(100vh - 24px);overflow:auto"><b style="font-size:22px">'+(m.view?'Doklad '+esc(m.docno||'')+(m.storno?' – STORNOVÁN':''):'Opravdu poslat tento e-mail?')+'</b>'+(m.view?'<span class="small">Pro uložení do PDF zvolte v okně tisku místo tiskárny „Uložit jako PDF“.</span>':'')+
-  '<div style="font-size:17px;line-height:1.5"><b>Komu:</b> '+esc(m.to)+'<br><b>Předmět:</b> '+esc(m.subject)+'</div>'+
+  '<div style="font-size:17px;line-height:1.5"><b>Komu:</b> '+esc(m.to)+'<br><b>Předmět:</b> '+esc(m.subject)+(m.view?'':'<br><b>Příloha:</b> PDF (A5) '+esc(m.att||'')+' '+infoI('mpinfo','Potvrzení o platbě jde hostovi jako PDF ve formátu A5 (jde pohodlně vytisknout) a zároveň je v těle e-mailu. Údaje níže můžete před odesláním upravit, náhled se po opuštění políčka sám obnoví.','#3A72AE'))+'</div>'+
+  (m.view?'':'<div class="fg"><div class="fld"><label for="mp_recv">Přijato od (jméno a příjmení)</label><input class="inp w" id="mp_recv" data-mp="recv" value="'+esc(m.recv)+'"></div><div class="fld"><label for="mp_emp">Zaměstnavatel (nepovinné, název ručně)</label><input class="inp w" id="mp_emp" data-mp="employer" value="'+esc(m.employer)+'" placeholder="např. Nemocnice Žďár nad Sázavou"></div><div class="fld" style="grid-column:1/-1"><label for="mp_pur">Účel platby</label><input class="inp w" id="mp_pur" data-mp="purpose" value="'+esc(m.purposeEdited?m.purposeFull:mpPurpose(m))+'"></div></div>')+
   '<iframe title="Náhled e-mailu" sandbox="" srcdoc="'+esc(m.html)+'" style="width:100%;height:45vh;min-height:240px;border:3px solid #3A72AE;border-radius:14px;background:#fff"></iframe>'+
   (m.view?'<button class="btn blue big" data-a="docPrint">🖨 Vytisknout / uložit jako PDF</button><button class="btn yellow big" data-a="mailClose">Zavřít</button>':'<button class="btn green big" data-a="mailSend">✉ Ano, odeslat e-mail</button><button class="btn yellow big" data-a="mailCancel">Ne, neposílat</button>')+'</div></div>';}
 function askHtml(){if(!ASK)return '';return '<div class="askov" role="alertdialog" aria-modal="true"><div class="askc"><b>'+esc(ASK.t)+'</b><button class="btn green big" data-a="askNo">Ne, nechat jak je</button><button class="btn red big" data-a="askYes">'+esc(ASK.y)+'</button></div></div>';}
@@ -2091,7 +2106,8 @@ A.doMail=function(p){
  if(!g.email){toast('Host nemá vyplněný e-mail.');return;}
  if(typeof sendReceipt!=='function'){S.mailed[p]=TODAY;toast('V téhle verzi se e-maily neodesílají.');return;}
  if(S.mailBusy)return;S.mailBusy=p;S.mailPrev=null;try{flush();}catch(x){}toast('Připravuji náhled e-mailu…');
- sendReceipt(Object.assign(receiptData(g),{preview:true})).then(function(r){S.mailBusy=null;if(!r||!r.html){toast('Náhled se nepodařilo připravit.');render();return;}S.mailPrev={gid:p,to:r.to||g.email,subject:r.subject||'',html:r.html};render();},function(e){S.mailBusy=null;toast('Náhled se nepodařilo připravit: '+((e&&e.message)||'neznámá chyba'));render();});
+ var m0={gid:p,recv:g.name,employer:'',purposeBase:(g.grp==='indiv'?'Ubytování':'Ubytování v rámci terapeutického výcviku'),purposeEdited:false,purposeFull:''};
+ sendReceipt(Object.assign(mpData(m0),{preview:true})).then(function(r){S.mailBusy=null;if(!r||!r.html){toast('Náhled se nepodařilo připravit.');render();return;}m0.to=r.to||g.email;m0.subject=r.subject||'';m0.html=r.html;m0.att=r.attachment||'';S.mailPrev=m0;render();},function(e){S.mailBusy=null;toast('Náhled se nepodařilo připravit: '+((e&&e.message)||'neznámá chyba'));render();});
 };
 A.mailCancel=function(){S.mailPrev=null;toast('E-mail se neodeslal.');};
 A.mailClose=function(){S.mailPrev=null;};
@@ -2134,7 +2150,7 @@ A.docStorno=function(key){var d=docList(true).filter(function(x){return x.key===
 A.mailSend=function(){
  var mp=S.mailPrev;if(!mp)return;var p=mp.gid,g=G(p);S.mailPrev=null;if(!g)return;
  if(S.mailBusy)return;S.mailBusy=p;toast('Odesílám potvrzení na '+g.email+'…');
- sendReceipt(receiptData(g)).then(function(r){S.mailed[p]=TODAY;S.mailBusy=null;if(r&&r.log)docLogPut(r.log.id,r.log);toast(r&&r.taxdoc?'Daňový doklad č. '+r.docno+' odeslán na '+g.email+'.':'Potvrzení platby odesláno na '+g.email+'.'+((S.biz&&S.biz.vat&&!(S.biz.dic&&S.biz.name))?' Pozor: bez jména a DIČ v Ceníku to není daňový doklad.':''));render();dirty();},function(e){S.mailBusy=null;toast('E-mail se nepodařilo odeslat: '+((e&&e.message)||'neznámá chyba'));render();});
+ sendReceipt(mpData(mp)).then(function(r){S.mailed[p]=TODAY;S.mailBusy=null;if(r&&r.log)docLogPut(r.log.id,r.log);toast(r&&r.taxdoc?'Daňový doklad č. '+r.docno+' odeslán na '+g.email+'.':'Potvrzení platby odesláno na '+g.email+'.'+((S.biz&&S.biz.vat&&!(S.biz.dic&&S.biz.name))?' Pozor: bez jména a DIČ v Ceníku to není daňový doklad.':''));render();dirty();},function(e){S.mailBusy=null;toast('E-mail se nepodařilo odeslat: '+((e&&e.message)||'neznámá chyba'));render();});
 };
 A.eetPay=function(p){
  var g=G(p),m=curMethod(g);
@@ -2480,6 +2496,9 @@ document.addEventListener('click',function(e){
  fn(el.dataset.p===undefined?'':el.dataset.p,el);render();dirty();
 });
 document.addEventListener('input',function(){dirty();});
+document.addEventListener('change',function(e){var t=e.target,m=S.mailPrev;if(!t||!t.dataset||t.dataset.mp===undefined||!m||m.view)return;
+ var seq=(m.seq=(m.seq||0)+1);
+ sendReceipt(Object.assign(mpData(m),{preview:true})).then(function(r){if(S.mailPrev!==m||m.seq!==seq||!r||!r.html)return;m.html=r.html;var f=document.querySelector('.askc iframe');if(f)f.srcdoc=r.html;},function(){toast('Náhled se nepodařilo obnovit.');});});
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.gname){var a=t.dataset.gname.split('|'),g=G(a[0]);if(g){renameGuest(g,a[1]==='first'?t.value:gFirst(g),a[1]==='last'?t.value:gLast(g));DEFER=true;setTimeout(function(){if(DEFER&&!editing()){DEFER=false;render();}},120);}}dirty();});
 document.addEventListener('pointerdown',function(e){var t=e.target;if(t&&t.dataset&&(t.dataset.gqty||t.dataset.gxq)&&document.activeElement!==t){e.preventDefault();t.focus();try{t.select();}catch(x){}}});
 document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.dataset&&(t.dataset.gqty||t.dataset.gxq)){try{t.select();}catch(x){}}});
@@ -2494,6 +2513,8 @@ document.addEventListener('input',function(e){
  if(t.dataset.pastq){S.pastQ=t.value;clearTimeout(window.__pq);window.__pq=setTimeout(function(){var pos=t.selectionStart;render();var n=document.querySelector('[data-pastq]');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x2){}}},180);return;}
  if(t.dataset.ubyf){ubyF()[t.dataset.ubyf]=t.value;if(t.value)setTimeout(render,0);return;}
  if(t.dataset.ubycfg){ubyS().cfg[t.dataset.ubycfg]=t.value;return;}
+ if(t.dataset.mp!==undefined&&S.mailPrev){var mm=S.mailPrev,kk=t.dataset.mp;
+  if(kk==='purpose'){mm.purposeEdited=true;mm.purposeFull=t.value;}else{mm[kk]=t.value;if(!mm.purposeEdited){var pi=document.getElementById('mp_pur');if(pi)pi.value=mpPurpose(mm);}}return;}
  if(t.dataset.f!==undefined){S.form[t.dataset.f]=t.value;return;}
  if(t.dataset.biz){S.biz[t.dataset.biz]=t.value;return;}
  if(t.dataset.bank){S.bank[t.dataset.bank]=t.value;var bs=document.querySelector('[data-bankst]');if(bs)bs.textContent=bankState();return;}
