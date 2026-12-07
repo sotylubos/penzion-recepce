@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://bnckyiveqebzzzxuoluj.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Check-in · Penzion Na Devítce</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#FFF6E5;color:#1F2340;font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:12px 12px 40px}
+.top{background:#3A72AE;color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top b{font-size:20px;flex:1;min-width:150px}
+.lang{display:flex;gap:6px}
+.lang button{border:2px solid #fff;background:transparent;color:#fff;font-family:inherit;font-weight:700;font-size:15px;padding:6px 10px;border-radius:10px;cursor:pointer}
+.lang button.on{background:#F2C14E;color:#1F2340;border-color:#F2C14E}
+.card{background:#fff;border:2px solid #8FB6E0;border-radius:16px;padding:12px 14px;margin-top:12px}
+.card h2{margin:0 0 8px;font-size:19px;display:flex;align-items:center;gap:8px}
+.stay{margin-top:10px;background:#E5EEF8;border-radius:12px;padding:8px 12px;font-weight:700}
+label{display:block;font-weight:700;font-size:15px;margin:10px 0 3px}
+input,select{width:100%;font:inherit;font-size:18px;padding:11px 12px;border:2px solid #B9C6D8;border-radius:12px;background:#fff;color:#1F2340}
+input:focus,select:focus{outline:none;border-color:#3A72AE;box-shadow:0 0 0 3px #3A72AE33}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+@media(max-width:420px){.row.s{grid-template-columns:1fr}}
+.row3{grid-template-columns:1fr 1.6fr}
+.i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:2px solid #3A72AE;color:#3A72AE;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;background:#fff;flex:none;padding:0}
+.hint{display:none;background:#FFF1CF;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:15px;font-weight:400}
+.hint.show{display:block}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-family:inherit;font-weight:700;font-size:20px;color:#fff;background:#12B45E;cursor:pointer;margin-top:14px}
+.btn.blue{background:#3A72AE;font-size:17px;padding:11px}
+.btn.red{background:#BC4B47;font-size:15px;padding:8px;margin-top:8px}
+.btn:disabled{opacity:.6}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-weight:600;font-size:15px}
+.chk input{width:26px;height:26px;flex:none;margin:0}
+.err{color:#BC4B47;font-weight:700;margin-top:10px;display:none}
+.bad{border-color:#BC4B47!important;background:#FFF1F0}
+.big{text-align:center;padding:30px 14px}
+.big .em{font-size:56px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.comp{border:2px dashed #7FBF9A;border-radius:14px;padding:4px 12px 12px;margin-top:12px;background:#F4FBF7}
+.comp h3{margin:8px 0 0;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.sm{font-size:14px;color:#6B6F8E;font-weight:400}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><b>🏡 Penzion Na Devítce</b><div class="lang" id="lang"></div></div>
+ <div id="app"><div class="card big"><div class="em">⏳</div></div></div>
+</div>
+<script>
+var API='https://bnckyiveqebzzzxuoluj.supabase.co/functions/v1/pz-checkin',KEY='sb_publishable_9-08pVFy82_mNy3rRVh-6w_gUZwOe3I';
+var CT=[["AFG","Afghánistán","Afghanistan","Afghanistan"],["ALB","Albánie","Albania","Albanien"],["DZA","Alžírsko","Algeria","Algerien"],["ASM","Americká Samoa","American Samoa","Amerikanisch-Samoa"],["VIR","Americké Panenské ostrovy","U.S. Virgin Islands","Amerikanische Jungferninseln"],["AND","Andorra","Andorra","Andorra"],["AGO","Angola","Angola","Angola"],["AIA","Anguilla","Anguilla","Anguilla"],["ATA","Antarktida","Antarctica","Antarktis"],["ATG","Antigua a Barbuda","Antigua & Barbuda","Antigua und Barbuda"],["ARG","Argentina","Argentina","Argentinien"],["ARM","Arménie","Armenia","Armenien"],["ABW","Aruba","Aruba","Aruba"],["AUS","Austrálie","Australia","Australien"],["BHS","Bahamy","Bahamas","Bahamas"],["BHR","Bahrajn","Bahrain","Bahrain"],["BGD","Bangladéš","Bangladesh","Bangladesch"],["BRB","Barbados","Barbados","Barbados"],["BEL","Belgie","Belgium","Belgien"],["BLZ","Belize","Belize","Belize"],["BEN","Benin","Benin","Benin"],["BMU","Bermudy","Bermuda","Bermuda"],["BTN","Bhútán","Bhutan","Bhutan"],["BOL","Bolívie","Bolivia","Bolivien"],["BIH","Bosna a Hercegovina","Bosnia & Herzegovina","Bosnien und Herzegowina"],["BWA","Botswana","Botswana","Botsuana"],["BVT","Bouvetův ostrov","Bouvet Island","Bouvetinsel"],["BRA","Brazílie","Brazil","Brasilien"],["IOT","Britské indickooceánské území","British Indian Ocean Territory","Britisches Territorium im Indischen Ozean"],["VGB","Britské Panenské ostrovy","British Virgin Islands","Britische Jungferninseln"],["BRN","Brunej","Brunei","Brunei Darussalam"],["BGR","Bulharsko","Bulgaria","Bulgarien"],["BFA","Burkina Faso","Burkina Faso","Burkina Faso"],["BDI","Burundi","Burundi","Burundi"],["BLR","Bělorusko","Belarus","Belarus"],["CHL","Chile","Chile","Chile"],["HRV","Chorvatsko","Croatia","Kroatien"],["COK","Cookovy ostrovy","Cook Islands","Cookinseln"],["CUW","Curaçao","Curaçao","Curaçao"],["TCD","Čad","Chad","Tschad"],["MNE","Černá Hora","Montenegro","Montenegro"],["CZE","Česko","Czechia","Tschechien"],["CHN","Čína","China","China"],["DMA","Dominika","Dominica","Dominica"],["DOM","Dominikánská republika","Dominican Republic","Dominikanische Republik"],["DJI","Džibutsko","Djibouti","Dschibuti"],["DNK","Dánsko","Denmark","Dänemark"],["EGY","Egypt","Egypt","Ägypten"],["ECU","Ekvádor","Ecuador","Ecuador"],["ERI","Eritrea","Eritrea","Eritrea"],["EST","Estonsko","Estonia","Estland"],["SWZ","Eswatini","Eswatini","Eswatini"],["ETH","Etiopie","Ethiopia","Äthiopien"],["FRO","Faerské ostrovy","Faroe Islands","Färöer"],["FLK","Falklandské ostrovy","Falkland Islands","Falklandinseln"],["FJI","Fidži","Fiji","Fidschi"],["PHL","Filipíny","Philippines","Philippinen"],["FIN","Finsko","Finland","Finnland"],["FRA","Francie","France","Frankreich"],["GUF","Francouzská Guyana","French Guiana","Französisch-Guayana"],["ATF","Francouzská jižní území","French Southern Territories","Französische Süd- und Antarktisgebiete"],["PYF","Francouzská Polynésie","French Polynesia","Französisch-Polynesien"],["GAB","Gabon","Gabon","Gabun"],["GMB","Gambie","Gambia","Gambia"],["GHA","Ghana","Ghana","Ghana"],["GIB","Gibraltar","Gibraltar","Gibraltar"],["GRD","Grenada","Grenada","Grenada"],["GEO","Gruzie","Georgia","Georgien"],["GRL","Grónsko","Greenland","Grönland"],["GLP","Guadeloupe","Guadeloupe","Guadeloupe"],["GUM","Guam","Guam","Guam"],["GTM","Guatemala","Guatemala","Guatemala"],["GGY","Guernsey","Guernsey","Guernsey"],["GIN","Guinea","Guinea","Guinea"],["GNB","Guinea-Bissau","Guinea-Bissau","Guinea-Bissau"],["GUY","Guyana","Guyana","Guyana"],["HTI","Haiti","Haiti","Haiti"],["HMD","Heardův ostrov a McDonaldovy ostrovy","Heard & McDonald Islands","Heard und McDonaldinseln"],["HND","Honduras","Honduras","Honduras"],["HKG","Hongkong – ZAO Číny","Hong Kong SAR China","Sonderverwaltungsregion Hongkong"],["IND","Indie","India","Indien"],["IDN","Indonésie","Indonesia","Indonesien"],["IRL","Irsko","Ireland","Irland"],["IRQ","Irák","Iraq","Irak"],["ISL","Island","Iceland","Island"],["ITA","Itálie","Italy","Italien"],["ISR","Izrael","Israel","Israel"],["JAM","Jamajka","Jamaica","Jamaika"],["JPN","Japonsko","Japan","Japan"],["YEM","Jemen","Yemen","Jemen"],["JEY","Jersey","Jersey","Jersey"],["ZAF","Jihoafrická republika","South Africa","Südafrika"],["SGS","Jižní Georgie a Jižní Sandwichovy ostrovy","South Georgia & South Sandwich Islands","Südgeorgien und die Südlichen Sandwichinseln"],["KOR","Jižní Korea","South Korea","Südkorea"],["SSD","Jižní Súdán","South Sudan","Südsudan"],["JOR","Jordánsko","Jordan","Jordanien"],["CYM","Kajmanské ostrovy","Cayman Islands","Kaimaninseln"],["KHM","Kambodža","Cambodia","Kambodscha"],["CMR","Kamerun","Cameroon","Kamerun"],["CAN","Kanada","Canada","Kanada"],["CPV","Kapverdy","Cape Verde","Cabo Verde"],["BES","Karibské Nizozemsko","Caribbean Netherlands","Karibische Niederlande"],["QAT","Katar","Qatar","Katar"],["KAZ","Kazachstán","Kazakhstan","Kasachstan"],["KEN","Keňa","Kenya","Kenia"],["KIR","Kiribati","Kiribati","Kiribati"],["CCK","Kokosové ostrovy","Cocos (Keeling) Islands","Kokosinseln"],["COL","Kolumbie","Colombia","Kolumbien"],["COM","Komory","Comoros","Komoren"],["COG","Kongo – Brazzaville","Congo - Brazzaville","Kongo-Brazzaville"],["COD","Kongo – Kinshasa","Congo - Kinshasa","Kongo-Kinshasa"],["XKX","Kosovo","Kosovo","Kosovo"],["CRI","Kostarika","Costa Rica","Costa Rica"],["CUB","Kuba","Cuba","Kuba"],["KWT","Kuvajt","Kuwait","Kuwait"],["CYP","Kypr","Cyprus","Zypern"],["KGZ","Kyrgyzstán","Kyrgyzstan","Kirgisistan"],["LAO","Laos","Laos","Laos"],["LSO","Lesotho","Lesotho","Lesotho"],["LBN","Libanon","Lebanon","Libanon"],["LBY","Libye","Libya","Libyen"],["LBR","Libérie","Liberia","Liberia"],["LIE","Lichtenštejnsko","Liechtenstein","Liechtenstein"],["LTU","Litva","Lithuania","Litauen"],["LVA","Lotyšsko","Latvia","Lettland"],["LUX","Lucembursko","Luxembourg","Luxemburg"],["MAC","Macao – ZAO Číny","Macao SAR China","Sonderverwaltungsregion Macau"],["MDG","Madagaskar","Madagascar","Madagaskar"],["MYS","Malajsie","Malaysia","Malaysia"],["MWI","Malawi","Malawi","Malawi"],["MDV","Maledivy","Maldives","Malediven"],["MLI","Mali","Mali","Mali"],["MLT","Malta","Malta","Malta"],["MAR","Maroko","Morocco","Marokko"],["MHL","Marshallovy ostrovy","Marshall Islands","Marshallinseln"],["MTQ","Martinik","Martinique","Martinique"],["MUS","Mauricius","Mauritius","Mauritius"],["MRT","Mauritánie","Mauritania","Mauretanien"],["MYT","Mayotte","Mayotte","Mayotte"],["HUN","Maďarsko","Hungary","Ungarn"],["UMI","Menší odlehlé ostrovy USA","U.S. Outlying Islands","Amerikanische Überseeinseln"],["MEX","Mexiko","Mexico","Mexiko"],["FSM","Mikronésie","Micronesia","Mikronesien"],["MDA","Moldavsko","Moldova","Republik Moldau"],["MCO","Monako","Monaco","Monaco"],["MNG","Mongolsko","Mongolia","Mongolei"],["MSR","Montserrat","Montserrat","Montserrat"],["MOZ","Mosambik","Mozambique","Mosambik"],["MMR","Myanmar (Barma)","Myanmar (Burma)","Myanmar"],["NAM","Namibie","Namibia","Namibia"],["NRU","Nauru","Nauru","Nauru"],["NPL","Nepál","Nepal","Nepal"],["NER","Niger","Niger","Niger"],["NGA","Nigérie","Nigeria","Nigeria"],["NIC","Nikaragua","Nicaragua","Nicaragua"],["NIU","Niue","Niue","Niue"],["NLD","Nizozemsko","Netherlands","Niederlande"],["NFK","Norfolk","Norfolk Island","Norfolkinsel"],["NOR","Norsko","Norway","Norwegen"],["NCL","Nová Kaledonie","New Caledonia","Neukaledonien"],["NZL","Nový Zéland","New Zealand","Neuseeland"],["DEU","Německo","Germany","Deutschland"],["OMN","Omán","Oman","Oman"],["IMN","Ostrov Man","Isle of Man","Isle of Man"],["PLW","Palau","Palau","Palau"],["PSE","Palestinská území","Palestinian Territories","Palästinensische Autonomiegebiete"],["PAN","Panama","Panama","Panama"],["PNG","Papua-Nová Guinea","Papua New Guinea","Papua-Neuguinea"],["PRY","Paraguay","Paraguay","Paraguay"],["PER","Peru","Peru","Peru"],["PCN","Pitcairnovy ostrovy","Pitcairn Islands","Pitcairninseln"],["CIV","Pobřeží slonoviny","Côte d’Ivoire","Côte d’Ivoire"],["POL","Polsko","Poland","Polen"],["PRI","Portoriko","Puerto Rico","Puerto Rico"],["PRT","Portugalsko","Portugal","Portugal"],["PAK","Pákistán","Pakistan","Pakistan"],["AUT","Rakousko","Austria","Österreich"],["GNQ","Rovníková Guinea","Equatorial Guinea","Äquatorialguinea"],["ROU","Rumunsko","Romania","Rumänien"],["RUS","Rusko","Russia","Russland"],["RWA","Rwanda","Rwanda","Ruanda"],["GRC","Řecko","Greece","Griechenland"],["REU","Réunion","Réunion","Réunion"],["SPM","Saint-Pierre a Miquelon","St. Pierre & Miquelon","St. Pierre und Miquelon"],["SLV","Salvador","El Salvador","El Salvador"],["WSM","Samoa","Samoa","Samoa"],["SMR","San Marino","San Marino","San Marino"],["SAU","Saúdská Arábie","Saudi Arabia","Saudi-Arabien"],["SEN","Senegal","Senegal","Senegal"],["PRK","Severní Korea","North Korea","Nordkorea"],["MKD","Severní Makedonie","North Macedonia","Nordmazedonien"],["MNP","Severní Mariany","Northern Mariana Islands","Nördliche Marianen"],["SYC","Seychely","Seychelles","Seychellen"],["SLE","Sierra Leone","Sierra Leone","Sierra Leone"],["SGP","Singapur","Singapore","Singapur"],["SVK","Slovensko","Slovakia","Slowakei"],["SVN","Slovinsko","Slovenia","Slowenien"],["SOM","Somálsko","Somalia","Somalia"],["ARE","Spojené arabské emiráty","United Arab Emirates","Vereinigte Arabische Emirate"],["GBR","Spojené království","United Kingdom","Vereinigtes Königreich"],["USA","Spojené státy","United States","Vereinigte Staaten"],["SRB","Srbsko","Serbia","Serbien"],["LKA","Srí Lanka","Sri Lanka","Sri Lanka"],["CAF","Středoafrická republika","Central African Republic","Zentralafrikanische Republik"],["SUR","Surinam","Suriname","Suriname"],["SHN","Svatá Helena","St. Helena","St. Helena"],["LCA","Svatá Lucie","St. Lucia","St. Lucia"],["BLM","Svatý Bartoloměj","St. Barthélemy","St. Barthélemy"],["KNA","Svatý Kryštof a Nevis","St. Kitts & Nevis","St. Kitts und Nevis"],["MAF","Svatý Martin (Francie)","St. Martin","St. Martin"],["SXM","Svatý Martin (Nizozemsko)","Sint Maarten","Sint Maarten"],["STP","Svatý Tomáš a Princův ostrov","São Tomé & Príncipe","São Tomé und Príncipe"],["VCT","Svatý Vincenc a Grenadiny","St. Vincent & Grenadines","St. Vincent und die Grenadinen"],["SLB","Šalamounovy ostrovy","Solomon Islands","Salomonen"],["ESP","Španělsko","Spain","Spanien"],["SJM","Špicberky a Jan Mayen","Svalbard & Jan Mayen","Spitzbergen und Jan Mayen"],["SWE","Švédsko","Sweden","Schweden"],["CHE","Švýcarsko","Switzerland","Schweiz"],["SDN","Súdán","Sudan","Sudan"],["SYR","Sýrie","Syria","Syrien"],["TZA","Tanzanie","Tanzania","Tansania"],["TWN","Tchaj-wan","Taiwan","Taiwan"],["THA","Thajsko","Thailand","Thailand"],["TGO","Togo","Togo","Togo"],["TKL","Tokelau","Tokelau","Tokelau"],["TON","Tonga","Tonga","Tonga"],["TTO","Trinidad a Tobago","Trinidad & Tobago","Trinidad und Tobago"],["TUN","Tunisko","Tunisia","Tunesien"],["TUR","Turecko","Türkiye","Türkei"],["TKM","Turkmenistán","Turkmenistan","Turkmenistan"],["TCA","Turks a Caicos","Turks & Caicos Islands","Turks- und Caicosinseln"],["TUV","Tuvalu","Tuvalu","Tuvalu"],["TJK","Tádžikistán","Tajikistan","Tadschikistan"],["UGA","Uganda","Uganda","Uganda"],["UKR","Ukrajina","Ukraine","Ukraine"],["URY","Uruguay","Uruguay","Uruguay"],["UZB","Uzbekistán","Uzbekistan","Usbekistan"],["VUT","Vanuatu","Vanuatu","Vanuatu"],["VAT","Vatikán","Vatican City","Vatikanstadt"],["VEN","Venezuela","Venezuela","Venezuela"],["VNM","Vietnam","Vietnam","Vietnam"],["CXR","Vánoční ostrov","Christmas Island","Weihnachtsinsel"],["TLS","Východní Timor","Timor-Leste","Timor-Leste"],["WLF","Wallis a Futuna","Wallis & Futuna","Wallis und Futuna"],["ZMB","Zambie","Zambia","Sambia"],["ZWE","Zimbabwe","Zimbabwe","Simbabwe"],["ESH","Západní Sahara","Western Sahara","Westsahara"],["AZE","Ázerbájdžán","Azerbaijan","Aserbaidschan"],["ALA","Ålandy","Åland Islands","Ålandinseln"],["IRN","Írán","Iran","Iran"]];
+var TOP=['CZE','SVK','DEU','AUT','POL','UKR','NLD','GBR','USA'];
+var T={
+cs:{ttl:'Online check-in',stay:'Váš pobyt',you:'Vaše údaje',first:'Jméno',last:'Příjmení',born:'Datum narození',nat:'Státní příslušnost',doc:'Číslo dokladu (občanský průkaz nebo pas)',docH:'Napište číslo dokladu, který budete mít s sebou při příjezdu. Údaje při příjezdu jen zkontrolujeme.',addr:'Adresa trvalého bydliště',street:'Ulice a číslo',city:'Město',zip:'PSČ',country:'Stát bydliště',email:'E-mail',phone:'Telefon',opt:'nepovinné',visa:'Mám vízum nebo povolení k pobytu',visaN:'Číslo víza',pick:'– vyberte –',comp:'Další osoby',compH:'Přidejte všechny, kdo s vámi přijedou (rodina, děti). Každý potřebuje vlastní údaje.',add:'＋ Přidat další osobu',person:'Osoba',remove:'Odebrat osobu',same:'Bydlí na stejné adrese',consent:'Potvrzuji, že jsou údaje pravdivé, a beru na vědomí jejich zpracování.',consentH:'Správce: Penzion Na Devítce (Zdeňka Zichová). Údaje používáme jen ke splnění zákonné povinnosti ubytovatele (kniha hostů, u cizinců hlášení cizinecké policii) a nezveřejňujeme je. Uchovávají se po dobu stanovenou zákonem. Dotazy: info@penzionnadevitce.cz.',send:'Odeslat check-in',sending:'Odesílám…',okT:'Hotovo, děkujeme!',okP:'Údaje jsme přijali. Při příjezdu je jen zkontrolujeme podle dokladu. Nezapomeňte si ho vzít s sebou.',again:'Odeslat další osobu',errF:'Prosím opravte označená pole.',errC:'Potvrďte prosím souhlas dole.',errS:'Něco se nepovedlo. Zkuste to prosím znovu, nebo nám napište na info@penzionnadevitce.cz.',errL:'Příliš mnoho pokusů. Zkuste to prosím později.',invT:'Odkaz nefunguje',invP:'Odkaz je neplatný nebo už vypršel. Napište nám prosím na info@penzionnadevitce.cz, pošleme nový.',usedT:'Už je vyplněno',usedP:'Tento osobní odkaz už byl použit. Pokud chcete něco změnit, ozvěte se nám při příjezdu nebo na info@penzionnadevitce.cz.',group:'Skupina'},
+en:{ttl:'Online check-in',stay:'Your stay',you:'Your details',first:'First name',last:'Last name',born:'Date of birth',nat:'Nationality',doc:'ID card or passport number',docH:'Enter the number of the document you will bring on arrival. We will only check the details when you arrive.',addr:'Home address',street:'Street and number',city:'City',zip:'Postal code',country:'Country of residence',email:'E-mail',phone:'Phone',opt:'optional',visa:'I have a visa or residence permit',visaN:'Visa number',pick:'– select –',comp:'Other people',compH:'Add everyone travelling with you (family, children). Each person needs their own details.',add:'＋ Add another person',person:'Person',remove:'Remove person',same:'Lives at the same address',consent:'I confirm the details are correct and I acknowledge how they are processed.',consentH:'Controller: Penzion Na Devítce (Zdeňka Zichová). We use your data only to meet the legal duties of an accommodation provider (guest register, and reporting foreign guests to the police) and we do not publish it. It is kept for the period required by law. Questions: info@penzionnadevitce.cz.',send:'Send check-in',sending:'Sending…',okT:'Done, thank you!',okP:'We have received your details. On arrival we will just check them against your document. Please remember to bring it.',again:'Submit another person',errF:'Please correct the highlighted fields.',errC:'Please tick the confirmation below.',errS:'Something went wrong. Please try again or write to info@penzionnadevitce.cz.',errL:'Too many attempts. Please try again later.',invT:'Link not working',invP:'This link is invalid or has expired. Please write to info@penzionnadevitce.cz and we will send a new one.',usedT:'Already completed',usedP:'This personal link has already been used. To change anything, tell us on arrival or write to info@penzionnadevitce.cz.',group:'Group'},
+de:{ttl:'Online-Check-in',stay:'Ihr Aufenthalt',you:'Ihre Angaben',first:'Vorname',last:'Nachname',born:'Geburtsdatum',nat:'Staatsangehörigkeit',doc:'Nummer Ausweis oder Reisepass',docH:'Geben Sie die Nummer des Dokuments an, das Sie bei der Anreise dabeihaben. Wir prüfen die Angaben nur bei der Ankunft.',addr:'Wohnadresse',street:'Straße und Hausnummer',city:'Ort',zip:'PLZ',country:'Wohnsitzland',email:'E-Mail',phone:'Telefon',opt:'freiwillig',visa:'Ich habe ein Visum oder eine Aufenthaltserlaubnis',visaN:'Visumnummer',pick:'– auswählen –',comp:'Weitere Personen',compH:'Fügen Sie alle hinzu, die mit Ihnen reisen (Familie, Kinder). Jede Person braucht eigene Angaben.',add:'＋ Weitere Person hinzufügen',person:'Person',remove:'Person entfernen',same:'Wohnt an derselben Adresse',consent:'Ich bestätige, dass die Angaben stimmen, und nehme die Verarbeitung zur Kenntnis.',consentH:'Verantwortlich: Penzion Na Devítce (Zdeňka Zichová). Wir verwenden die Daten nur zur Erfüllung der gesetzlichen Pflichten des Beherbergers (Gästebuch, Meldung ausländischer Gäste an die Fremdenpolizei) und veröffentlichen sie nicht. Aufbewahrung für die gesetzliche Dauer. Fragen: info@penzionnadevitce.cz.',send:'Check-in absenden',sending:'Wird gesendet…',okT:'Fertig, danke!',okP:'Wir haben Ihre Angaben erhalten. Bei der Ankunft prüfen wir sie nur anhand Ihres Dokuments. Bitte bringen Sie es mit.',again:'Weitere Person senden',errF:'Bitte korrigieren Sie die markierten Felder.',errC:'Bitte bestätigen Sie unten.',errS:'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut oder schreiben Sie an info@penzionnadevitce.cz.',errL:'Zu viele Versuche. Bitte später erneut versuchen.',invT:'Link funktioniert nicht',invP:'Dieser Link ist ungültig oder abgelaufen. Bitte schreiben Sie an info@penzionnadevitce.cz, wir senden einen neuen.',usedT:'Bereits ausgefüllt',usedP:'Dieser persönliche Link wurde bereits verwendet. Für Änderungen sagen Sie uns bei der Ankunft Bescheid oder schreiben Sie an info@penzionnadevitce.cz.',group:'Gruppe'}
+};
+var LI={cs:1,en:2,de:3};
+var tok=(location.hash.match(/[#&]t=([A-Za-z0-9_-]+)/)||[])[1]||'';
+var L='cs',INFO=null,NC=0;
+(function(){var n=(navigator.language||'cs').slice(0,2);if(T[n])L=n;})();
+function t(k){return T[L][k]||k;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dmy(i){var p=String(i||'').split('-').map(Number);return p.length===3&&p[0]?p[2]+'. '+p[1]+'. '+p[0]:'';}
+function $(id){return document.getElementById(id);}
+function opts(sel){
+ var li=LI[L],a=CT.slice().sort(function(x,y){return x[li].localeCompare(y[li],L);}),top=TOP.map(function(c){return CT.filter(function(x){return x[0]===c;})[0];}).filter(Boolean);
+ var o='<option value="">'+esc(t('pick'))+'</option><optgroup label="★">'+top.map(function(c){return '<option value="'+c[0]+'">'+esc(c[li])+'</option>';}).join('')+'</optgroup><optgroup label="A–Z">'+a.map(function(c){return '<option value="'+c[0]+'">'+esc(c[li])+'</option>';}).join('')+'</optgroup>';
+ return o;
+}
+function ib(id,txt){return '<button type="button" class="i" data-h="'+id+'" aria-label="info">i</button>';}
+function fld(id,lab,type,extra,req){return '<label for="'+id+'">'+esc(lab)+(req===false?' <span class="sm">('+esc(t('opt'))+')</span>':'')+'</label><input id="'+id+'" type="'+(type||'text')+'" '+(extra||'')+'>';}
+function personFields(p,full){
+ return '<div class="row">'+fld(p+'first',t('first'),'text','autocomplete="given-name" maxlength="60"')+fld(p+'last',t('last'),'text','autocomplete="family-name" maxlength="80"')+'</div>'+
+ '<div class="row"><div><label for="'+p+'born">'+esc(t('born'))+'</label><input id="'+p+'born" type="date" min="1900-01-01" max="'+new Date().toISOString().slice(0,10)+'" autocomplete="bday"></div><div><label for="'+p+'nat">'+esc(t('nat'))+'</label><select id="'+p+'nat">'+opts()+'</select></div></div>'+
+ '<label for="'+p+'doc">'+esc(t('doc'))+' '+ib(p+'dh')+'</label><div class="hint" id="'+p+'dh">'+esc(t('docH'))+'</div><input id="'+p+'doc" type="text" maxlength="30" autocapitalize="characters" autocomplete="off">';
+}
+function addrFields(p){
+ return '<label>'+esc(t('addr'))+'</label>'+fld(p+'street',t('street'),'text','autocomplete="street-address" maxlength="100"')+'<div class="row3">'+fld(p+'zip',t('zip'),'text','autocomplete="postal-code" maxlength="20"',false)+fld(p+'city',t('city'),'text','autocomplete="address-level2" maxlength="80"')+'</div><label for="'+p+'country">'+esc(t('country'))+'</label><select id="'+p+'country">'+opts()+'</select>';
+}
+function draw(){
+ $('lang').innerHTML=['cs','en','de'].map(function(l){return '<button type="button" class="'+(l===L?'on':'')+'" data-l="'+l+'">'+l.toUpperCase()+'</button>';}).join('');
+ document.documentElement.lang=L;
+}
+function vals(){var o={};document.querySelectorAll('#app input,#app select').forEach(function(e){if(e.id)o[e.id]=e.type==='checkbox'?e.checked:e.value;});return o;}
+function restore(o){Object.keys(o).forEach(function(k){var e=$(k);if(e){if(e.type==='checkbox')e.checked=o[k];else e.value=o[k];}});}
+function form(keep){
+ var stay=INFO.from&&INFO.to?'<div class="stay">🗓 '+esc(t('stay'))+': '+esc(dmy(INFO.from))+' – '+esc(dmy(INFO.to))+(INFO.label?' · '+esc(INFO.label):'')+'</div>':'';
+ var h=stay+'<div class="card"><h2>👤 '+esc(t('you'))+'</h2>'+personFields('p_')+addrFields('p_')+
+ '<div class="row">'+fld('p_email',t('email'),'email','autocomplete="email" maxlength="160"',false)+fld('p_phone',t('phone'),'tel','autocomplete="tel" maxlength="30"',false)+'</div>'+
+ '<label class="chk"><input type="checkbox" id="p_hasvisa"><span>'+esc(t('visa'))+'</span></label><div id="visaBox" style="display:none">'+fld('p_visa',t('visaN'),'text','maxlength="30"',false)+'</div></div>'+
+ '<div class="card"><h2>👨‍👩‍👧 '+esc(t('comp'))+' '+ib('ch')+'</h2><div class="hint" id="ch">'+esc(t('compH'))+'</div><div id="comps"></div><button type="button" class="btn blue" id="addc">'+esc(t('add'))+'</button></div>'+
+ '<div class="card"><label class="chk"><input type="checkbox" id="consent"><span>'+esc(t('consent'))+' '+ib('gd')+'</span></label><div class="hint" id="gd">'+esc(t('consentH'))+'</div><input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">'+
+ '<div class="err" id="err"></div><button type="button" class="btn" id="send">'+esc(t('send'))+'</button></div>';
+ $('app').innerHTML=h;
+ if(keep){var c=keep.__n||0;for(var i=0;i<c;i++)addComp();restore(keep);if(keep.p_hasvisa)$('visaBox').style.display='block';}
+ else if(INFO.first||INFO.last){$('p_first').value=INFO.first||'';$('p_last').value=INFO.last||'';if(INFO.email)$('p_email').value=INFO.email;}
+}
+function addComp(){
+ var n=++NC,p='c'+n+'_';
+ var d=document.createElement('div');d.className='comp';d.id='comp'+n;d.dataset.n=n;
+ d.innerHTML='<h3>'+esc(t('person'))+' <button type="button" class="btn red" style="width:auto;margin:0;padding:6px 10px" data-rm="'+n+'">✕ '+esc(t('remove'))+'</button></h3>'+personFields(p)+
+ '<label class="chk"><input type="checkbox" id="'+p+'same" checked><span>'+esc(t('same'))+'</span></label><div id="'+p+'addr" style="display:none">'+addrFields(p)+'</div>';
+ $('comps').appendChild(d);
+}
+function val(id){var e=$(id);return e?String(e.value||'').trim():'';}
+function bad(id,on){var e=$(id);if(e)e.classList.toggle('bad',!!on);return !!on;}
+function person(p,needAddr){
+ var o={first:val(p+'first'),last:val(p+'last'),born:val(p+'born'),nat:val(p+'nat'),doc:val(p+'doc')},err=0;
+ err+=bad(p+'first',!o.first);err+=bad(p+'last',!o.last);err+=bad(p+'born',!o.born);err+=bad(p+'nat',!o.nat);err+=bad(p+'doc',o.doc.length<3);
+ if(needAddr){o.street=val(p+'street');o.city=val(p+'city');o.zip=val(p+'zip');o.country=val(p+'country');err+=bad(p+'street',!o.street);err+=bad(p+'city',!o.city);err+=bad(p+'country',!o.country);}
+ return {o:o,err:err};
+}
+async function call(body){
+ var r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(body)});
+ var j={};try{j=await r.json();}catch(e){}
+ return {s:r.status,j:j};
+}
+async function send(){
+ var er=$('err');er.style.display='none';
+ var m=person('p_',true),err=m.err,P=m.o;
+ P.email=val('p_email');P.phone=val('p_phone');
+ if(P.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(P.email))err+=bad('p_email',true);else bad('p_email',false);
+ if($('p_hasvisa').checked)P.visa=val('p_visa');
+ var C=[];document.querySelectorAll('.comp').forEach(function(d){
+  var p='c'+d.dataset.n+'_',same=$(p+'same').checked,q=person(p,!same);err+=q.err;
+  var o=q.o;o.sameAddr=same;C.push(o);
+ });
+ if(err){er.textContent=t('errF');er.style.display='block';var f=document.querySelector('.bad');if(f)f.scrollIntoView({block:'center',behavior:'smooth'});return;}
+ if(!$('consent').checked){er.textContent=t('errC');er.style.display='block';return;}
+ var b=$('send');b.disabled=true;b.textContent=t('sending');
+ var r;try{r=await call({action:'submit',token:tok,person:P,companions:C,consent:true,website:$('website').value});}catch(e){r={s:0,j:{}};}
+ b.disabled=false;b.textContent=t('send');
+ if(r.s===200&&r.j.ok){done();return;}
+ if(r.s===410){page('😊',t('usedT'),t('usedP'));return;}
+ if(r.s===404){page('🔗',t('invT'),t('invP'));return;}
+ er.textContent=r.s===429?t('errL'):t('errS');er.style.display='block';
+}
+function page(em,h,p,btn){$('app').innerHTML='<div class="card big"><div class="em">'+em+'</div><h2 style="justify-content:center">'+esc(h)+'</h2><p>'+esc(p)+'</p>'+(btn||'')+'</div>';}
+function done(){
+ INFO.done=true;
+ page('✅',t('okT'),t('okP'),INFO.kind==='group'?'<button type="button" class="btn blue" id="again">'+esc(t('again'))+'</button>':'');
+}
+async function start(){
+ draw();
+ if(!tok){page('🔗',t('invT'),t('invP'));return;}
+ var r;try{r=await call({action:'info',token:tok});}catch(e){r={s:0,j:{}};}
+ if(r.s===200&&r.j.ok){INFO=r.j;if(T[INFO.lang]&&!window.__langPicked)L=INFO.lang;draw();form();return;}
+ if(r.j&&T[r.j.lang])L=r.j.lang;draw();
+ if(r.s===410){page('😊',t('usedT'),t('usedP'));return;}
+ if(r.s===429){page('⏳',t('errL'),'');return;}
+ page('🔗',t('invT'),t('invP'));
+}
+document.addEventListener('click',function(e){
+ var el=e.target.closest('[data-l],[data-h],[data-rm],#addc,#send,#again');if(!el)return;
+ if(el.dataset.l){window.__langPicked=1;var keep=INFO&&!INFO.done&&$('send')?vals():null;if(keep)keep.__n=document.querySelectorAll('.comp').length;L=el.dataset.l;draw();if(INFO&&!INFO.done){NC=0;form(keep);}else if(INFO&&INFO.done){done();}else{start();}return;}
+ if(el.dataset.h){$(el.dataset.h).classList.toggle('show');return;}
+ if(el.dataset.rm){var d=$('comp'+el.dataset.rm);if(d)d.remove();return;}
+ if(el.id==='addc'){addComp();return;}
+ if(el.id==='send'){send();return;}
+ if(el.id==='again'){INFO.done=false;NC=0;form();window.scrollTo(0,0);}
+});
+document.addEventListener('change',function(e){
+ var el=e.target;
+ if(el.id==='p_hasvisa'){$('visaBox').style.display=el.checked?'block':'none';}
+ else if(/^c\d+_same$/.test(el.id)){$(el.id.replace('same','addr')).style.display=el.checked?'none':'block';}
+ else if(el.id==='p_nat'&&el.value&&!$('p_country').value){$('p_country').value=el.value;}
+ if(el.classList)el.classList.remove('bad');
+});
+document.addEventListener('input',function(e){if(e.target.classList)e.target.classList.remove('bad');});
+start();
+</script>
+</body>
+</html>

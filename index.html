@@ -847,6 +847,7 @@ function guestCard(g,page){
    '<div class="row wrap"><b style="font-size:17px">'+(g.grp!=='indiv'&&stayOf(g)?'Na termín '+rangeTxt(stayOf(g).from,stayOf(g).to)+':':'Na tento pobyt:')+'</b><div class="seg"><button class="'+(g.here?'y':'')+'" data-a="setHere" data-p="'+g.id+'|1">Přijede</button><button class="'+(!g.here?'n':'')+'" data-a="setHere" data-p="'+g.id+'|0">Nepřijede</button></div><span class="sp"></span><button class="btn '+(inBookNow(g)?'lgreen':'blue')+'" data-a="book" data-p="'+g.id+'">'+(inBookNow(g)?'V knize hostů ✓':'Zapsat do knihy hostů')+'</button></div>'+
    nameFields(g)+
    '<div class="row wrap"><input class="inp" style="flex:1;min-width:200px;width:auto" data-bind="'+g.id+'|email" value="'+esc(g.email)+'" placeholder="E-mail" aria-label="E-mail hosta"><input class="inp" style="flex:1;min-width:160px;width:auto" data-bind="'+g.id+'|phone" value="'+esc(g.phone)+'" placeholder="Telefon" aria-label="Telefon hosta"><span class="tag '+(g.email?'ok':'bad')+'" data-mail>'+(g.email?'e-mail ✓':'chybí e-mail')+'</span></div>'+
+   (g.only?'':'<div class="row wrap"><button class="btn blue" data-a="ckOpenGuest" data-p="'+g.id+'">📨 Poslat online check-in</button>'+(g.ci?'<span class="tag ok">✔ online check-in '+dmy(g.ci)+'</span>':'')+'</div>')+
    '<div class="fg"><div class="fld"><label for="ga_'+g.id+'">Adresa bydliště</label><input class="inp w" id="ga_'+g.id+'" data-bind="'+g.id+'|addr" value="'+esc(g.addr)+'" placeholder="ulice, číslo, město, PSČ" autocomplete="off"></div><div class="fld"><label for="gd_'+g.id+'">'+(g.foreign?'Číslo pasu nebo dokladu':'Číslo občanky nebo pasu')+'</label><input class="inp w" id="gd_'+g.id+'" data-bind="'+g.id+'|doc" value="'+esc(g.doc)+'" placeholder="např. 123456789" autocomplete="off"></div><div class="fld"><label for="gb_'+g.id+'">Datum narození</label><input type="date" class="inp w" id="gb_'+g.id+'" data-bind="'+g.id+'|born" value="'+esc(g.born||'')+'"></div></div>'+
    '<div class="row wrap" style="align-items:flex-end">'+natPick('g|'+g.id)+(g.foreign?'<span class="small" style="flex:1;min-width:200px">Host se hlásí cizinecké policii (stránka Ubyport).</span>':'')+'</div>'+
    billBlock(g)+compBlock(g)+(g.grp==='indiv'?(stayed(g)?'<span class="small">Host má potvrzený příjezd nebo zaplatil, zůstává v knize hostů.</span>':forgetBtn('forgetGuest',g.id,'Zrušit rezervaci a smazat hosta')):removeBtns(g))+'</div>';
@@ -984,7 +985,7 @@ function vGroups(isIndiv){
  var note=isIndiv?'Hosté mimo skupiny, kteří přijíždějí zvlášť. Nový termín zadáte v Kalendáři nebo tlačítkem „+ Přidat hosta“.':(st?'Pobyt '+rangeTxt(st.from,st.to)+' · '+persTxt(stayPersons(st)):'Skupina zatím nemá žádný termín. Nový termín zadejte v Kalendáři.');
  var head='<div class="row wrap"><div style="flex:1;min-width:200px;display:flex;flex-direction:column"><b style="font-size:26px;font-weight:900">'+esc(def.name)+'</b><span class="small" style="font-size:16px">'+esc(note)+'</span></div>'+
   
-  '<button class="btn green" data-a="guestFormToggle">+ Přidat hosta</button></div>'+stayChips;
+  (!isIndiv&&st?'<button class="btn blue" data-a="ckOpenGroup">📨 Check-in odkaz pro skupinu</button>':'')+'<button class="btn green" data-a="guestFormToggle">+ Přidat hosta</button></div>'+stayChips;
  var info='';
  if(foc){var fs=stayOfGuest(foc);head='<div class="row wrap"><button class="btn yellow" data-a="backCal">‹ Zpět do kalendáře</button><div style="flex:1;min-width:200px;display:flex;flex-direction:column"><b style="font-size:26px;font-weight:900">'+esc(foc.name)+'</b><span class="small" style="font-size:16px">Individuální host'+(fs?' · pobyt '+dmy(fs.from)+' – '+dmy(fs.to):'')+'</span></div></div>';}
  var gform='';
@@ -1454,18 +1455,19 @@ function vEet(){
 }
 
 /* ---------- celkové vykreslení ---------- */
-var NAV=[['kal','Kalendář','#F2C14E'],['skupiny','Skupiny','#8FB6E0'],['platba','Odjezd a platba','#7FBF9A'],['kniha','Kniha hostů','#8FB6E0'],['cen','Ceník','#F2C14E'],['trzby','Tržby','#7FBF9A'],['eet','EET','#E89A97'],['uby','Ubyport','#E89A97'],['hist','Historie','#8FB6E0']];
-var TITLES={kal:'Rezervační kalendář',skupiny:'Skupiny hostů',indiv:'Individuální hosté',platba:'Odjezd a platba',kniha:'Kniha hostů',cen:'Ceník',trzby:'Tržby a DPH',eet:'EET',uby:'Ubyport – hlášení cizinců',hist:'Historie změn a obnova smazaného'};
+var NAV=[['kal','Kalendář','#F2C14E'],['skupiny','Skupiny','#8FB6E0'],['platba','Odjezd a platba','#7FBF9A'],['kniha','Kniha hostů','#8FB6E0'],['cen','Ceník','#F2C14E'],['trzby','Tržby','#7FBF9A'],['eet','EET','#E89A97'],['uby','Ubyport','#E89A97'],['checkin','Check-in','#7FBF9A'],['hist','Historie','#8FB6E0']];
+var TITLES={kal:'Rezervační kalendář',skupiny:'Skupiny hostů',indiv:'Individuální hosté',platba:'Odjezd a platba',kniha:'Kniha hostů',cen:'Ceník',trzby:'Tržby a DPH',eet:'EET',uby:'Ubyport – hlášení cizinců',checkin:'Online check-in hostů',hist:'Historie změn a obnova smazaného'};
 function render(){
  if(!LOADED){renderLoading();return;}
+ ckKick();
  var app=document.getElementById('app'),old=app.querySelector('.scroll'),st=old?old.scrollTop:0,otw=app.querySelector('.tlw'),osx=otw?otw.scrollLeft:0,osy=otw?otw.scrollTop:0,okey=otw?otw.dataset.k:'';
  var opm=document.querySelector('.pmc'),pms=opm?opm.scrollTop:0;var ae=document.activeElement,fid=ae&&ae.id,ss=null,ov=document.getElementById('sigov'),ovs=ov?ov.scrollTop:0;try{if(fid)ss=ae.selectionStart;}catch(e){}
- var body={kal:vKal,skupiny:function(){return vGroups(false);},indiv:function(){return vGroups(true);},platba:vPay,kniha:vBook,cen:vPrice,trzby:vTrzby,eet:vEet,uby:vUby,hist:vHist}[S.screen]();
- var nav=NAV.map(function(n,i){return '<button class="nav'+(S.screen===n[0]?' act':'')+'" data-a="nav" data-p="'+n[0]+'"><i style="background:'+n[2]+'">'+(i+1)+'</i><span>'+n[1]+'</span></button>';}).join('');
+ var body={kal:vKal,skupiny:function(){return vGroups(false);},indiv:function(){return vGroups(true);},platba:vPay,kniha:vBook,cen:vPrice,trzby:vTrzby,eet:vEet,uby:vUby,checkin:vChk,hist:vHist}[S.screen]();
+ var nav=NAV.map(function(n,i){return '<button class="nav'+(S.screen===n[0]?' act':'')+'" data-a="nav" data-p="'+n[0]+'"><i style="background:'+n[2]+'">'+(i+1)+'</i><span>'+n[1]+'</span>'+(n[0]==='checkin'&&CK.subs.length?'<b class="tag y" style="margin-left:6px">'+CK.subs.length+'</b>':'')+'</button>';}).join('');
  app.innerHTML='<div class="app"><nav class="side'+(S.navOpen?' open':'')+'"><div class="logo"><i>9</i><div><b>Na Devítce</b><span>penzion · recepce</span></div></div>'+
   '<button class="burger" data-a="menu" aria-label="Hlavní menu" aria-expanded="'+(S.navOpen?'true':'false')+'"><span class="bl"><i></i><i></i><i></i></span><b>Menu</b></button>'+
   '<div class="navs">'+nav+'</div></nav>'+(S.navOpen?'<div class="navbd" data-a="menu"></div>':'')+
-  '<div class="main"><div class="top"><div><h1>'+TITLES[S.screen]+'</h1><small>'+DN[parse(TODAY).getDay()].toLowerCase()+' '+dmy(TODAY)+'</small></div>'+syncChip()+'</div><div class="scroll'+(S.screen==='kal'?' fit':'')+'">'+body+'</div></div></div>'+(S.sigFor?vSig():'')+payModalHtml()+mailPrevHtml()+askHtml();
+  '<div class="main"><div class="top"><div><h1>'+TITLES[S.screen]+'</h1><small>'+DN[parse(TODAY).getDay()].toLowerCase()+' '+dmy(TODAY)+'</small></div>'+syncChip()+'</div><div class="scroll'+(S.screen==='kal'?' fit':'')+'">'+body+'</div></div></div>'+(S.sigFor?vSig():'')+payModalHtml()+mailPrevHtml()+ckModalHtml()+askHtml();
  var npm=app.querySelector('.pmc');if(npm)npm.scrollTop=pms;
  var sc=app.querySelector('.scroll');if(sc)sc.scrollTop=S.scrollTop?0:st;S.scrollTop=false;
  var ntw=app.querySelector('.tlw');if(ntw){if(okey&&okey===ntw.dataset.k){ntw.scrollLeft=osx;ntw.scrollTop=osy;}else{var inn=ntw.querySelector('.tlin'),lw=104;ntw.scrollLeft=Math.max(0,Number(ntw.dataset.sx||0)*((inn?inn.scrollWidth:ntw.scrollWidth)-lw)-30);}}
@@ -1743,7 +1745,7 @@ function hLabel(r,n){
 }
 function hWhen(at){var d=new Date(at);return d.toLocaleString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});}
 function hWho(e){if(!e)return 'neznámý';e=String(e).toLowerCase();if(e.indexOf('info@')===0)return 'Babička (recepce)';if(e.indexOf('sotek')>=0)return 'Lubomír';return e.split('@')[0];}
-var HK={name:'jméno',persons:'počet osob',xr:'osoby na extra pokoji',only:'jen strava',here:'přítomnost',paid:'platba',arrived:'potvrzení příjezdu',inBook:'kniha hostů',bill:'účet',price:'ceny',extra:'extra položky',rooms:'pokoje',note:'poznámka',addr:'adresa',doc:'doklad',born:'datum narození',nat:'státnost',email:'e-mail',phone:'telefon',sig:'podpis',grp:'skupina',mailed:'odeslaný e-mail',rooms2:'pokoje',comp:'doprovod',bank:'ověření v bance'};
+var HK={name:'jméno',persons:'počet osob',xr:'osoby na extra pokoji',only:'jen strava',here:'přítomnost',paid:'platba',arrived:'potvrzení příjezdu',inBook:'kniha hostů',bill:'účet',price:'ceny',extra:'extra položky',rooms:'pokoje',note:'poznámka',addr:'adresa',doc:'doklad',born:'datum narození',nat:'státnost',email:'e-mail',phone:'telefon',sig:'podpis',grp:'skupina',mailed:'odeslaný e-mail',rooms2:'pokoje',comp:'doprovod',bank:'ověření v bance',ci:'online check-in',visa:'vízum'};
 function hVal(k,v){if(v==null||v==='')return '(nic)';if(k==='from'||k==='to'||k==='arr'||k==='dep'){try{return dmy(v);}catch(e){}}return String(v);}
 function hDiff(r){
  var o=r.old_data||{},n=r.new_data||{},out=[],dates=false,keys={};
@@ -2094,6 +2096,116 @@ A.resetPrice=function(p){var a=p.split('|'),g=G(a[0]);ask('Vrátit cenu hosta �
 A.xdel=function(p){var a=p.split('|'),g=G(a[0]);var x0=(g.extra||[]).filter(function(x){return x.id===a[1];})[0];ask('Smazat položku „'+(x0&&x0.name?x0.name:'bez názvu')+'“ z účtu hosta „'+dn(g.name)+'“?','Ano, smazat položku',function(){g.extra=(g.extra||[]).filter(function(x){return x.id!==a[1];});syncPay(g);});};
 A.xq=function(p){var a=p.split('|'),g=G(a[0]),x=(g.extra||[]).filter(function(e){return e.id===a[1];})[0];if(x)x.qty=Math.max(1,(x.qty||1)+Number(a[2]));syncPay(g);};
 /* platba */
+/* ---------- Online check-in (host vyplní údaje předem přes odkaz) ---------- */
+var CK={subs:[],links:[],loaded:false,loading:false,t:0,modal:null,busy:false,err:''};
+var CK_URL='https://sotylubos.github.io/penzion-recepce/checkin.html#t=';
+function ckTok(){var a=new Uint8Array(24),s='';crypto.getRandomValues(a);a.forEach(function(b){s+=String.fromCharCode(b);});return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function ckKick(){if(typeof SB==='undefined'||!SB||!LOADED||CK.loading)return;if(!CK.loaded||(S.screen==='checkin'&&Date.now()-CK.t>10000))setTimeout(ckLoad,0);}
+async function ckLoad(){
+ if(typeof SB==='undefined'||!SB||!LOADED||CK.loading)return;CK.loading=true;CK.t=Date.now();
+ try{
+  var a=await SB.from('pz_checkin_links').select('*').order('created_at',{ascending:false}).limit(200);
+  var b=await SB.from('pz_checkin_subs').select('*').order('created_at',{ascending:true}).limit(200);
+  if(a.error||b.error)throw new Error('ck');
+  var n0=CK.subs.length+'|'+CK.links.length,first=!CK.loaded;
+  CK.links=a.data||[];CK.subs=b.data||[];CK.loaded=true;CK.err='';
+  if(!CK.modal&&(first||n0!==CK.subs.length+'|'+CK.links.length||S.screen==='checkin'))render();
+ }catch(e){CK.err='Nepodařilo se načíst online check-in.';}
+ CK.loading=false;
+}
+setInterval(function(){if(document.visibilityState==='visible')ckLoad();},60000);
+function ckLink(id){return CK.links.filter(function(l){return l.id===id;})[0];}
+function ckActive(l){return !!l&&!l.revoked&&new Date(l.expires_at).getTime()>Date.now()&&(l.max_uses==null||l.uses<l.max_uses);}
+function ckLangDef(g){var n=natInfo(g.nat),c=n?n.code:'';if(['DEU','AUT','CHE','LIE'].indexOf(c)>=0)return 'de';if(!c||c==='CZE'||c==='SVK')return 'cs';return 'en';}
+function ckExp(to){var d=(to&&to>TODAY)?to:TODAY,x=new Date(d+'T12:00:00');x.setDate(x.getDate()+3);return new Date(x.toISOString().slice(0,10)+'T23:59:59').toISOString();}
+function ckNat(c){var i=natInfo(c);return i?natStore(i.name):c;}
+function ckAddr(p){var a=[p.street,((p.zip||'')+' '+(p.city||'')).trim()].filter(Boolean).join(', '),c=natInfo(p.country);if(c&&c.code!=='CZE')a+=(a?', ':'')+c.name;return a;}
+function ckMatch(l,p){var s=S.stays.filter(function(x){return x.id===l.sid;})[0];if(!s)return null;var k=nk(fullName(p.first,p.last));return membersOf(s).filter(function(x){return nk(x.name)===k;})[0]||null;}
+A.ckOpenGuest=function(p){var g=G(p);if(!g)return;var d=guestDates(g);CK.modal={kind:'guest',gid:g.id,grp:g.grp,sid:g.sid||null,label:g.name,from:d.from,to:d.to,lang:ckLangDef(g),email:g.email||'',url:'',msg:''};};
+A.ckOpenGroup=function(){var key=S.grp,st=curStay(key),def=grpDef(key);if(!st||!def){toast('Skupina nemá termín.');return;}CK.modal={kind:'group',gid:null,grp:key,sid:st.id,label:def.name,from:st.from,to:st.to,lang:'en',email:'',url:'',msg:''};};
+A.ckReopen=function(p){var l=ckLink(p);if(!l)return;CK.modal={kind:l.kind,gid:l.gid,grp:l.grp,sid:l.sid,label:l.label||'',from:l.from_date,to:l.to_date,lang:l.lang,email:l.email||'',url:CK_URL+l.token,msg:''};};
+A.ckClose=function(){CK.modal=null;CK.busy=false;};
+A.ckLang=function(p){if(CK.busy)return;CK.modal.lang=p;CK.modal.url='';CK.modal.msg='';};
+async function ckEnsure(){
+ var m=CK.modal,cand=CK.links.filter(function(l){return l.kind===m.kind&&(m.kind==='guest'?l.gid===m.gid:l.sid===m.sid)&&l.lang===m.lang&&ckActive(l);})[0];
+ if(cand){if((m.email||'')!==(cand.email||'')){var u=await SB.from('pz_checkin_links').update({email:m.email||null}).eq('id',cand.id);if(!u.error)cand.email=m.email||null;}return cand;}
+ if(m.kind==='guest'){await SB.from('pz_checkin_links').update({revoked:true}).eq('gid',m.gid).eq('revoked',false);CK.links.forEach(function(l){if(l.gid===m.gid)l.revoked=true;});}
+ var by='';try{var u2=await SB.auth.getUser();by=(u2.data&&u2.data.user&&u2.data.user.email)||'';}catch(e){}
+ var r=await SB.from('pz_checkin_links').insert({token:ckTok(),kind:m.kind,gid:m.gid||null,sid:m.sid||null,grp:m.grp||null,lang:m.lang,label:m.label||null,email:m.email||null,from_date:m.from||null,to_date:m.to||null,expires_at:ckExp(m.to),max_uses:m.kind==='guest'?1:null,created_by:by}).select().single();
+ if(r.error)throw r.error;CK.links.unshift(r.data);return r.data;
+}
+A.ckSend=function(){
+ var m=CK.modal;if(!m||CK.busy)return;m.email=(m.email||'').trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)){m.msg='Napište platný e-mail.';return;}
+ CK.busy=true;m.msg='Odesílám…';
+ (async function(){try{var l=await ckEnsure();m.url=CK_URL+l.token;var r=await SB.functions.invoke('pz-checkin',{body:{action:'send',link_id:l.id}});
+  if(r.error||!r.data||!r.data.ok)m.msg='E-mail se nepodařilo odeslat. Zkuste to znovu, nebo odkaz zkopírujte.';else{m.msg='✔ E-mail odeslán na '+m.email+'.';l.sent_at=new Date().toISOString();}}
+  catch(e){m.msg='Nepodařilo se vytvořit odkaz. Zkuste to znovu.';}CK.busy=false;render();})();
+};
+A.ckCopy=function(){
+ var m=CK.modal;if(!m||CK.busy)return;m.email=(m.email||'').trim();CK.busy=true;m.msg='Připravuji odkaz…';
+ (async function(){try{var l=await ckEnsure();m.url=CK_URL+l.token;
+  try{await navigator.clipboard.writeText(m.url);m.msg='✔ Odkaz je zkopírovaný. Vložte ho do WhatsAppu, SMS nebo e-mailu.';}catch(e){m.msg='Odkaz je níže, zkopírujte si ho ručně.';}}
+  catch(e){m.msg='Nepodařilo se vytvořit odkaz. Zkuste to znovu.';}CK.busy=false;render();})();
+};
+A.ckLinkOff=function(p){var l=ckLink(p);if(!l)return;ask('Zrušit odkaz „'+(l.label||'')+'“? Přestane fungovat a už se přes něj nikdo nepřihlásí.','Ano, zrušit odkaz',function(){SB.from('pz_checkin_links').update({revoked:true}).eq('id',l.id).then(function(r){if(r.error)toast('Nepodařilo se zrušit.');else{l.revoked=true;toast('Odkaz zrušen.');}render();});});};
+A.ckReject=function(p){var s=CK.subs.filter(function(x){return x.id===p;})[0];if(!s)return;var q=(s.data&&s.data.p)||{};ask('Smazat vyplněný check-in osoby '+fullName(q.first,q.last)+'? Nejde to vrátit.','Ano, smazat',function(){SB.from('pz_checkin_subs').delete().eq('id',s.id).then(function(r){if(r.error)toast('Nepodařilo se smazat.');else{CK.subs=CK.subs.filter(function(x){return x.id!==s.id;});toast('Smazáno.');}render();});});};
+A.ckAccept=function(p){
+ var a=p.split('|'),sub=CK.subs.filter(function(x){return x.id===a[0];})[0];if(!sub)return;var l=ckLink(sub.link_id);if(!l){toast('Odkaz už neexistuje.');return;}
+ var d=sub.data||{},P=d.p||{},C=d.c||[],nat=ckNat(P.nat),addr=ckAddr(P),g=null;
+ var comps=C.map(function(c){var n=ckNat(c.nat);return {id:'cp'+uid(),first:c.first,last:c.last,addr:ckAddr(c),doc:c.doc,born:c.born,nat:n,foreign:isForeignNat(n)};});
+ if(a[1]==='upd'){
+  g=G(l.kind==='guest'?l.gid:a[2]);if(!g){toast('Host už v appce není.');return;}
+  g.born=P.born;g.doc=P.doc;g.addr=addr;g.nat=nat;g.foreign=isForeignNat(nat);if(P.visa)g.visa=P.visa;if(!g.email&&P.email)g.email=P.email;if(!g.phone&&P.phone)g.phone=P.phone;
+  var k=nk(g.name);S.guests.forEach(function(x){if(x!==g&&nk(x.name)===k&&guestDates(x).to>=TODAY){x.born=g.born;x.doc=g.doc;x.addr=g.addr;x.nat=g.nat;x.foreign=g.foreign;if(g.email)x.email=g.email;if(g.phone)x.phone=g.phone;}});
+  if(C.length){g.comp=comps;var want=1+C.length;if(want>(g.persons||1))A.persons(g.id+'|'+(want-(g.persons||1)));}
+ }else{
+  var s=S.stays.filter(function(x){return x.id===l.sid;})[0];if(!s){toast('Termín skupiny už neexistuje.');return;}
+  g={id:'gs'+uid(),grp:s.grp,sid:s.id,name:fullName(P.first,P.last),first:P.first,last:P.last,persons:1+C.length,xr:0,email:P.email||'',phone:P.phone||'',only:false,foreign:isForeignNat(nat),nat:nat,addr:addr,doc:P.doc,born:P.born,here:true,inBook:false,note:'',paid:null};
+  if(P.visa)g.visa=P.visa;if(C.length)g.comp=comps;var gdT=grpDef(s.grp);if((gdT&&gdT.test)||membersOf(s).some(function(x){return x.test;}))g.test=true;g.bill=defBill(g,null,Math.max(1,diffDays(s.from,s.to)));S.guests.push(g);
+ }
+ g.ci=TODAY;
+ SB.from('pz_checkin_subs').delete().eq('id',sub.id).then(function(r){if(r.error)toast('Údaje jsou převzaté, záznam k úklidu se ale nepodařilo smazat.');});
+ CK.subs=CK.subs.filter(function(x){return x.id!==sub.id;});
+ toast('Přijato: '+g.name+'. Při příjezdu stačí zkontrolovat doklad.');dirty();
+};
+function ckModalHtml(){var m=CK.modal;if(!m)return '';var g=m.kind==='group';
+ return '<div class="askov" role="dialog" aria-modal="true"><div class="askc" style="max-width:520px;width:calc(100% - 24px);max-height:calc(100vh - 24px);overflow:auto"><b style="font-size:22px">📨 Online check-in'+(g?' pro skupinu':'')+'</b>'+
+  '<span class="small" style="font-size:16px">'+esc(m.label)+(m.from?' · '+dmy(m.from)+' – '+dmy(m.to):'')+'</span>'+
+  '<div class="row wrap"><b>Jazyk:</b>'+['cs','en','de'].map(function(l){return chip(l.toUpperCase(),'ckLang',l,m.lang===l,'#3A72AE');}).join('')+infoI('ckinfo',g?'Průvodce dostane jeden odkaz pro celou skupinu a rozešle ho hostům. Každé vyplnění formuláře je nový host ke kontrole. Odkaz platí do 3 dnů po odjezdu.':'Host dostane osobní odkaz, který po vyplnění přestane fungovat. Platí do 3 dnů po odjezdu.','#3A72AE')+'</div>'+
+  '<div class="fld"><label for="ck_email">'+(g?'E-mail průvodce (nepovinné)':'E-mail hosta')+'</label><input class="inp w" id="ck_email" data-ck="email" type="email" value="'+esc(m.email)+'" placeholder="jmeno@email.cz"></div>'+
+  (m.url?'<input class="inp w" readonly value="'+esc(m.url)+'" onfocus="this.select()" aria-label="Odkaz">':'')+
+  (m.msg?'<div class="note p" style="background:#E5EEF8">'+esc(m.msg)+'</div>':'')+
+  '<button class="btn green big" data-a="ckSend"'+(CK.busy?' disabled':'')+'>✉ Poslat e-mailem</button><button class="btn blue big" data-a="ckCopy"'+(CK.busy?' disabled':'')+'>📋 Jen zkopírovat odkaz</button><button class="btn yellow big" data-a="ckClose">Zavřít</button></div></div>';}
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.ck&&CK.modal)CK.modal[t.dataset.ck]=t.value;});
+function ckSubCard(sub){
+ var l=ckLink(sub.link_id),d=sub.data||{},P=d.p||{},C=d.c||[],btns='',ctx='';
+ if(l){ctx=l.kind==='guest'?'osobní odkaz pro '+(l.label||''):'odkaz skupiny '+(l.label||'')+(l.from_date?' · '+dmy(l.from_date)+' – '+dmy(l.to_date):'');
+  if(l.kind==='guest'){var tg0=G(l.gid);if(tg0&&tg0.test)ctx='🧪 '+ctx;btns=tg0?'<button class="btn green big" data-a="ckAccept" data-p="'+sub.id+'|upd">✔ Přijmout a doplnit hosta '+esc(dn(tg0.name))+'</button>':'<span class="tag bad">Host už v appce není</span>';}
+  else{var mt=ckMatch(l,P);btns=(mt?'<button class="btn green big" data-a="ckAccept" data-p="'+sub.id+'|upd|'+mt.id+'">✔ Doplnit údaje u hosta '+esc(dn(mt.name))+'</button>':'')+'<button class="btn '+(mt?'blue':'green')+' big" data-a="ckAccept" data-p="'+sub.id+'|new">＋ Přidat do skupiny jako nového hosta</button>';}
+ }
+ var n=natInfo(P.nat);
+ return '<div class="card" style="padding:12px;display:flex;flex-direction:column;gap:6px;background:#FFF1CF"><div class="row wrap"><b style="font-size:20px;font-weight:900;flex:1;min-width:180px">'+esc(fullName(P.first,P.last))+'</b>'+(n?'<span class="tag">'+esc(n.name)+'</span>':'')+'<span class="tag g">'+esc(ctx)+'</span></div>'+
+  '<span style="font-size:16px">nar. '+esc(dmy(P.born))+' · doklad '+esc(P.doc||'')+(P.visa?' · vízum '+esc(P.visa):'')+'</span><span style="font-size:16px">'+esc(ckAddr(P))+'</span>'+
+  ((P.email||P.phone)?'<span class="small">'+esc([P.email,P.phone].filter(Boolean).join(' · '))+'</span>':'')+
+  (C.length?'<div class="small b">Další osoby ('+C.length+'):</div>'+C.map(function(c){return '<span class="small">'+esc(fullName(c.first,c.last))+' · nar. '+esc(dmy(c.born))+' · doklad '+esc(c.doc||'')+'</span>';}).join(''):'')+
+  '<div class="row wrap">'+btns+'<button class="btn red" data-a="ckReject" data-p="'+sub.id+'">✕ Smazat</button></div></div>';
+}
+function vChk(){
+ var subs=CK.subs.slice(),links=CK.links.filter(function(l){return ckActive(l)||(l.kind==='guest'&&!l.revoked&&l.uses>0&&Date.now()-new Date(l.created_at).getTime()<30*864e5);});
+ var h='<div class="col" style="max-width:760px"><div class="note p" style="background:#E5EEF8;display:flex;gap:10px;align-items:center"><span style="flex:1">Host vyplní údaje předem, při příjezdu je jen zkontrolujete.</span>'+infoI('ckhelp','Odkaz pošlete u hosta tlačítkem „📨 Poslat online check-in“, nebo u skupiny tlačítkem „📨 Check-in odkaz pro skupinu“ (průvodce ho rozešle hostům). Vyplněné údaje se tu objeví ke kontrole. Po přijetí jsou v kartě hosta, při příjezdu je ověříte podle dokladu a potvrdíte příjezd.','#3A72AE')+'</div>';
+ if(CK.err)h+='<div class="note p" style="background:#FFF1CF">'+esc(CK.err)+'</div>';
+ h+='<b style="font-size:21px;font-weight:900">Čeká na kontrolu ('+subs.length+')</b>';
+ h+=subs.length?subs.map(ckSubCard).join(''):'<div class="note p">Zatím nic nečeká na kontrolu.</div>';
+ h+='<b style="font-size:21px;font-weight:900;margin-top:8px">Odeslané odkazy</b>';
+ h+=links.length?links.map(function(l){
+  var st=l.kind==='guest'?(l.uses>0?'<span class="tag ok">✔ vyplněno</span>':'<span class="tag y">čeká na vyplnění</span>'):'<span class="tag '+(l.uses?'ok':'y')+'">vyplnilo '+l.uses+' '+pl(l.uses,'osoba','osoby','osob')+'</span>';
+  return '<div class="card" style="padding:10px 12px;display:flex;flex-direction:column;gap:6px"><div class="row wrap"><b style="font-size:18px;flex:1;min-width:160px">'+(l.kind==='guest'?'👤 ':'👥 ')+esc(l.label||'')+'</b><span class="tag g">'+esc(String(l.lang).toUpperCase())+'</span>'+st+(l.sent_at?'<span class="tag g">✉ odesláno</span>':'')+'</div>'+
+   '<span class="small">'+(l.from_date?dmy(l.from_date)+' – '+dmy(l.to_date)+' · ':'')+'platí do '+dmy(String(l.expires_at).slice(0,10))+'</span>'+
+   (ckActive(l)?'<div class="row wrap"><button class="btn blue" data-a="ckReopen" data-p="'+l.id+'">✉ Poslat / 📋 kopírovat</button><button class="btn red" data-a="ckLinkOff" data-p="'+l.id+'">Zrušit odkaz</button></div>':'')+'</div>';
+ }).join(''):'<div class="note p">Zatím žádné odkazy.</div>';
+ return h+'</div>';
+}
 A.compAdd=function(p){var g=G(p);if(!g)return;A.persons(g.id+'|1');S.open['cp:'+g.id]=true;toast('Osoba přidána. Vyplňte jí údaje v části Doprovod.');};
 A.compDel=function(p){var g=G(p);if(!g||(g.persons||1)<2)return;var i=compN(g)-1,c=compGet(g,i,false);ask('Odebrat poslední osobu'+(c&&compName(c)?' ('+compName(c)+')':'')+' z doprovodu? Údaje se jen skryjí, nemažou.','Ano, odebrat',function(){A.persons(g.id+'|-1');});};
 A.persons=function(p){var a=p.split('|'),g=G(a[0]),old=g.persons;g.persons=Math.max(1,old+Number(a[1]));var df=g.persons-old;if(df&&!g.only)g.bill.pp=Math.max(0,(g.bill.pp||0)+df*nightsOf(g));syncPay(g);};
