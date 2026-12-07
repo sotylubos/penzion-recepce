@@ -270,12 +270,22 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .ptile .ptx small{font-size:17px;font-weight:700;line-height:1.3;opacity:.95;white-space:normal}
 .ptile .ptm{font-size:42px;font-weight:900;opacity:.7;flex:none}
 .ptile.pulse{animation:pulseG 1.8s ease-in-out infinite}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.pc2{display:flex;flex-direction:column;gap:14px;min-width:0}
+.psec{background:#fff;border:5px solid #3A72AE;border-radius:24px;overflow:hidden;box-shadow:0 6px 0 rgba(36,48,71,.22)}
+.psh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px}
+.psh .pti{font-size:30px;line-height:1}
+.psh b{font-size:24px;font-weight:900}
+.psh small{font-size:16px;font-weight:700;opacity:.95;flex:1;min-width:140px;text-align:right}
+.psb{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.psec.pulse{animation:pulseG 1.8s ease-in-out infinite}
+@media (max-width:900px){.pgrid{grid-template-columns:1fr}.psh b{font-size:21px}.psh small{text-align:left;font-size:15px}.psb{padding:10px}.psec{border-width:4px;border-radius:20px}}
 .pmov{z-index:70;align-items:center}
 .pmc{background:#fff;border:6px solid #3A72AE;border-radius:28px;width:min(860px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 0 rgba(36,48,71,.3)}
 .pmh{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .pmh b{font-size:22px;font-weight:900;line-height:1.2;flex:1;min-width:0}
 .pmh .btn{flex:none;min-height:46px}
-@media (prefers-reduced-motion:reduce){.ptile.pulse{animation:none}}
+@media (prefers-reduced-motion:reduce){.ptile.pulse,.psec.pulse{animation:none}}
 @media (max-width:700px){
  .ptiles{grid-template-columns:1fr;gap:10px}
  .ptile{min-height:84px;padding:10px 14px;gap:10px;border-radius:20px}
@@ -1051,26 +1061,20 @@ function billRowsHtml(g){
 var PM_TITLE={bill:['🧾 Účet hosta','#3A72AE'],edit:['✏ Upravit účet','#F2C14E'],data:['👤 Údaje hosta','#2D4F75'],pay:['💳 Platba','#37855A']};
 function payPage(g){
  var gone=isGone(g),miss=guestMiss(g),br=billRowsHtml(g),sum=total(g),n=compN(g),m=g.paid?METHODS[g.paid]:null;
- function tile(k,ico,ttl,sub,bg,fg,cls){return '<button class="ptile '+(cls||'')+'" style="background:'+bg+';color:'+fg+'" data-a="pmOpen" data-p="'+g.id+'|'+k+'"><span class="pti" aria-hidden="true">'+ico+'</span><span class="ptx"><b>'+ttl+'</b><small>'+sub+'</small></span><span class="ptm" aria-hidden="true">›</span></button>';}
+ function sec(k,ico,ttl,sub,bg,fg,cls,inner){return '<section class="psec '+(cls||'')+'" style="border-color:'+bg+'"><div class="psh" style="background:'+bg+';color:'+fg+'"><span class="pti" aria-hidden="true">'+ico+'</span><b>'+ttl+'</b><small>'+sub+'</small></div><div class="psb">'+inner+'</div></section>';}
  var head='<div class="card pphead"><button class="btn yellow payback" data-a="payBack">‹ Zpět</button><span class="av" style="background:'+grpColor(g.grp)+'">'+esc(initials(g.name))+'</span><span class="gtxt" style="flex:1;min-width:0"><b style="font-size:24px">'+esc(dn(g.name))+'</b><small>'+esc(grpName(g.grp))+(g.grp==='indiv'&&stayOfGuest(g)?' · '+rangeTxt(stayOfGuest(g).from,stayOfGuest(g).to)+' · '+persTxt(g.persons):'')+(gone?' · odjezd '+dmy(guestDates(g).to):'')+'</small></span>'+(m?'<span class="tag" style="background:'+m[2]+';color:#243047">✓ '+m[0]+'</span>':'')+'</div>';
- var tiles='<div class="ptiles">'+
-  tile('bill','🧾','Účet hosta',kc(sum)+' · '+br.n+' '+pl(br.n,'položka','položky','položek'),'#3A72AE','#fff')+
-  tile('edit','✏','Upravit účet',g.paid?'🔒 zaplaceno, nejde měnit':'počty, ceny, data','#F2C14E','#243047')+
-  tile('data','👤','Údaje hosta',(miss.length?'⚠ chybí: '+miss.join(', '):'vše vyplněno ✓')+(n?' · +'+n+' '+pl(n,'osoba','osoby','osob'):''),'#2D4F75','#fff')+
-  tile('pay',g.paid?'✅':'💳','Platba',g.paid?'Zaplaceno · '+METHODS[g.paid][0]:'⏳ Čeká se · K úhradě '+kc(sum),'#37855A','#fff',g.paid?'':'pulse')+'</div>';
+ var billIn='<div class="psum"><div class="stit">Účet hosta</div>'+(br.html||'<div class="srow"><span>Zatím žádné položky</span></div>')+'<div class="stot"><span>Celkem</span><b data-total="'+g.id+'">'+kc(sum)+'</b></div></div>';
+ var editIn=g.paid?'<div class="note y" style="font-size:17px">Účet je už zaplacený, proto se nedá měnit. Kdyby se platba udála omylem, vraťte ji v části Platba.</div>':'<div class="row" style="justify-content:space-between;font-size:20px;font-weight:900;padding:2px 6px"><span>Celkem</span><b data-total="'+g.id+'">'+kc(sum)+'</b></div>'+billBlock(g);
+ var tiles='<div class="pgrid"><div class="pc2">'+
+  sec('bill','🧾','Účet hosta',kc(sum)+' · '+br.n+' '+pl(br.n,'položka','položky','položek'),'#3A72AE','#fff','',billIn)+
+  sec('edit','✏','Upravit účet',g.paid?'🔒 zaplaceno, nejde měnit':'počty, ceny, data','#F2C14E','#243047','',editIn)+
+  '</div><div class="pc2">'+
+  sec('data','👤','Údaje hosta',(miss.length?'⚠ chybí: '+miss.join(', '):'vše vyplněno ✓')+(n?' · +'+n+' '+pl(n,'osoba','osoby','osob'):''),'#2D4F75','#fff','',guestDataBody(g)+compBlock(g))+
+  sec('pay',g.paid?'✅':'💳','Platba',g.paid?'Zaplaceno · '+METHODS[g.paid][0]:'⏳ Čeká se · K úhradě '+kc(sum),'#37855A','#fff',g.paid?'':'pulse',payPanel(g))+
+  '</div></div>';
  return '<div class="col pcol">'+head+(gone?'<div class="note y" style="font-size:16px">Host už odjel. Potvrzení o platbě mu můžete poslat i teď: otevřete Platba.</div>':'')+tiles+(gone?'':noComeBtn(g))+'</div>';
 }
-function payModalHtml(){
- var pm=S.pModal;if(!pm||!S.payOpen)return '';
- var pa=pm.split('|'),g=G(pa[0]),k=pa[1];if(!g||g.id!==S.payOpen||!PM_TITLE[k])return '';
- var t=PM_TITLE[k],body='';
- if(k==='bill'){var br=billRowsHtml(g);body='<div class="psum"><div class="stit">Účet hosta</div>'+(br.html||'<div class="srow"><span>Zatím žádné položky</span></div>')+'<div class="stot"><span>Celkem</span><b data-total="'+g.id+'">'+kc(total(g))+'</b></div></div>'+(g.paid?'':'<button class="btn yellow big" data-a="pmOpen" data-p="'+g.id+'|edit">✏ Upravit účet</button>');}
- else if(k==='edit'){body=g.paid?'<div class="note y" style="font-size:17px">Účet je už zaplacený, proto se nedá měnit. Kdyby se platba udála omylem, vraťte ji v části Platba.</div><button class="btn green big" data-a="pmOpen" data-p="'+g.id+'|pay">💳 Otevřít Platbu</button>':'<div class="row" style="justify-content:space-between;font-size:20px;font-weight:900;padding:2px 6px"><span>Celkem</span><b data-total="'+g.id+'">'+kc(total(g))+'</b></div>'+billBlock(g);}
- else if(k==='data'){body=guestDataBody(g)+compBlock(g);}
- else{body=payPanel(g)+(isGone(g)?'':'');}
- var close='<button class="btn green big" data-a="pmClose">✔ Hotovo, zpět na hosta</button>';
- return '<div class="askov pmov" role="dialog" aria-modal="true" aria-label="'+esc(t[0])+'"><div class="pmc" style="border-color:'+t[1]+'"><div class="pmh"><b>'+t[0]+' · '+esc(dn(g.name))+'</b><button class="btn yellow" data-a="pmClose" aria-label="Zavřít">✕ Zavřít</button></div>'+body+close+'</div></div>';
-}
+function payModalHtml(){return '';}
 function entryHtml(e){
  var k='pg:'+e.key,o=isOpen(k,false),paid=e.guests.filter(function(x){return x.paid;}).length;
  var sub=e.stay?('pobyt '+rangeTxt(e.stay.from,e.stay.to)+(e.stay.to===TODAY?' · odjíždí dnes':'')):'právě ubytovaní';
