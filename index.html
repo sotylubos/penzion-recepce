@@ -100,8 +100,14 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .day.out{background:#F4F1EA}.day.today{border-color:#2D4F75}.day.clk{cursor:pointer}.day.pk{border-color:#37855A;background:#E3F2E9}
 .dn{font-size:14px;font-weight:900}.day.out .dn{color:#A5ACBA}.day.today .dn{color:#2D4F75}
 .bar{display:block;font-size:12px;font-weight:800;color:#fff;padding:3px 6px;min-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-radius:0}
-.bar.sel{box-shadow:0 0 0 3px #243047;position:relative}
-.more{font-size:11px;font-weight:800;color:#566177}
+.bar.sel{box-shadow:0 0 0 3px #243047}
+.mw{grid-column:1/-1;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));column-gap:inherit;row-gap:3px;--dnh:22px}
+.mw>.day{grid-row:1/-1}
+.mw>.bar{display:flex;align-items:center;gap:4px;min-width:0;position:relative;z-index:1}
+.bar .bn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bar .be{margin-left:auto}
+.mw>.bar.bst{border-top-left-radius:7px;border-bottom-left-radius:7px}
+.mw>.bar.ben{border-top-right-radius:7px;border-bottom-right-radius:7px}
 .dot{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:5px;vertical-align:-2px}
 /* teal summary */
 .sum{background:#2D4F75;color:#fff;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 5px 0 #1F3B5C}
@@ -457,7 +463,6 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
  .day{min-height:62px;padding:3px 6px;gap:2px;border-width:3px;border-radius:10px}
  .dn{font-size:14px}
  .bar{font-size:0!important;line-height:0;min-height:14px;height:14px;padding:0!important;border-radius:0}
- .more{font-size:10px}
  .calcard>.caldet{order:20}
  .calcard>.fold{order:21}
  .caldet b{font-size:20px!important}
@@ -514,7 +519,6 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .rm.clash{background:#BC4B47;border-color:#9C3B37}.rm .bz{font-weight:800;color:#9C3B37}.rm.on .bz{color:#fff}
 .rm:active{transform:translateY(2px)}
 /* seznam rezervací dne */
-.more{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:900;color:#3A72AE;text-decoration:underline;text-align:left;cursor:pointer}
 .dlist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
 .dlr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:48px;padding:6px 12px;border-radius:14px;border:3px solid transparent;background:#fff;text-align:left;font-family:inherit;color:#243047}
 .dlr b{font-size:17px;font-weight:900}.dlr small{font-size:14px;font-weight:700;color:#566177}.dlr.sel{border-color:#243047}
@@ -578,7 +582,7 @@ input[data-dpk]{cursor:pointer}
 /* přizpůsobení výšce displeje: kalendář vyplní okno, bez zbytečného posouvání dolů */
 .scroll.fit{display:flex;flex-direction:column}
 .scroll.fit>.calcard{flex:1 0 auto}
-.calcard>.cal{flex:1 1 auto;grid-template-rows:auto;grid-auto-rows:1fr}
+.calcard>.cal{flex:1 1 auto;grid-template-rows:max-content;grid-auto-rows:auto}
 @media (min-width:701px) and (max-height:1150px){
  .top{padding:8px 24px 4px}.top>div:first-child{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.top h1{font-size:25px}.top small{font-size:14px}
  .scroll{padding:2px 24px 14px}
@@ -891,20 +895,35 @@ function vWeekDay(){
  out='<div class="wkw"><div class="wk">'+out+'</div></div>';
  return out;
 }
+/* Měsíc: jeden týden = jeden pruh mřížky. Každá rezervace má v týdnu svůj řádek a jeden souvislý proužek,
+   příjezd začíná v půlce dne, odjezd v půlce končí. Týden se zvýší podle počtu rezervací. */
+function monthWeek(days,month){
+ var ws=days[0],we=days[6];
+ var segs=S.stays.filter(function(s){return s.from<=we&&s.to>=ws;}).map(function(s){
+  var a=s.from<ws?0:days.indexOf(s.from)*2+1,b=s.to>we?14:days.indexOf(s.to)*2+1;
+  if(s.from===s.to){a--;b++;}
+  return {s:s,a:a,b:b};
+ }).sort(function(x,y){return x.a-y.a||(x.s.from<y.s.from?-1:(x.s.from>y.s.from?1:0))||y.b-x.b;});
+ var ends=[];
+ segs.forEach(function(g){var k=0;while(k<ends.length&&ends[k]>g.a)k++;ends[k]=g.b;g.k=k;});
+ var out=days.map(function(t,i){
+  var dt=parse(t);
+  return '<div class="day clk'+(dt.getMonth()===month?'':' out')+(t===TODAY?' today':'')+(S.calPickDay===t?' pk':'')+'" style="grid-column:'+(i*2+1)+'/span 2" data-a="dayPick" data-p="'+t+'"><span class="dn">'+dt.getDate()+'</span></div>';
+ }).join('');
+ out+=segs.map(function(g){
+  var s=g.s,st=s.from>=ws,en=s.to<=we,short=g.b-g.a<2&&en&&!st;
+  var lab=short?'':'<span class="bn">'+(st?'▶ ':'')+esc(stayName(s))+'</span>';
+  return '<button class="bar'+(st?' bst':'')+(en?' ben':'')+(S.calSel===s.id?' sel':'')+'" data-a="selStay" data-p="'+s.id+'" aria-label="'+esc(stayName(s))+', '+rangeTxt(s.from,s.to)+'" style="background:'+stayColor(s)+';grid-column:'+(g.a+1)+'/'+(g.b+1)+';grid-row:'+(g.k+2)+'">'+lab+(en?'<span class="be">◀</span>':'')+'</button>';
+ }).join('');
+ return '<div class="mw" style="grid-template-rows:var(--dnh) '+(ends.length?'repeat('+ends.length+',auto) ':'')+'minmax(4px,1fr)">'+out+'</div>';
+}
 function vKal(){
  if(S.calView==='list')return vRes();
  var base=new Date(TY,TM+S.calOff,1),idx=(base.getDay()+6)%7,nd=new Date(base.getFullYear(),base.getMonth()+1,0).getDate(),cnt=Math.ceil((idx+nd)/7)*7;
  var cells='',wdv=S.calView==='week'||S.calView==='day'||S.calView==='rooms';
- for(var i=0;i<cnt;i++){
-  var dt=new Date(base.getFullYear(),base.getMonth(),1-idx+i),t=toIso(dt),inM=dt.getMonth()===base.getMonth();
-  var here=S.stays.filter(function(s){return s.from<=t&&t<=s.to;});
-  var chips=here.slice(0,3).map(function(s){
-   var st=s.from===t,en=s.to===t;
-   var lab=st?'▶ '+esc(stayName(s)):(en?'◀':((dt.getDay()===1||dt.getDate()===1)?esc(stayName(s)):'&nbsp;'));
-   var geo=(st&&en)?'margin:0 25%;border-radius:7px;':(st?'margin:0 -9px 0 50%;border-radius:7px 0 0 7px;':(en?'margin:0 50% 0 -9px;border-radius:0 7px 7px 0;':'margin:0 -9px;'));
-   return '<button class="bar'+(S.calSel===s.id?' sel':'')+'" data-a="selStay" data-p="'+s.id+'" aria-label="'+esc(stayName(s))+'" style="background:'+stayColor(s)+';'+geo+'">'+lab+'</button>';
-  }).join('');
-  cells+='<div class="day clk'+(inM?'':' out')+(t===TODAY?' today':'')+(S.calPickDay===t?' pk':'')+'" data-a="dayPick" data-p="'+t+'"><span class="dn">'+dt.getDate()+'</span>'+chips+(here.length>3?'<button class="more" data-a="dayList" data-p="'+t+'">+'+(here.length-3)+' další</button>':'')+'</div>';
+ for(var i=0;i<cnt;i+=7){
+  var days=[];for(var d=0;d<7;d++)days.push(toIso(new Date(base.getFullYear(),base.getMonth(),1-idx+i+d)));
+  cells+=monthWeek(days,base.getMonth());
  }
  var sel=S.stays.filter(function(s){return s.id===S.calSel;})[0],detail='';
  if(sel){
@@ -940,7 +959,7 @@ function vKal(){
   '<span class="small b" style="color:#243047"><i class="dot" style="background:linear-gradient(90deg,#B7791F,#37855A,#3A72AE)"></i>Individuálové (každý jinou barvou)</span><span class="small b" style="color:#243047"><i class="dot" style="background:#B8B5C8"></i>proběhlo</span>';
  var legendBox=infoI('legend','<div class="row wrap" style="gap:10px 14px">'+legend+'</div>','#3A72AE');
  return '<div class="card calcard">'+calSwitch('<span class="sp"></span><button class="btn green" data-a="calNew">+ Nová<span class="dsk"> rezervace</span></button>')+'<div class="row calnav"><button class="rb" style="background:#E5EEF8;color:#3A72AE" aria-label="Předchozí" data-a="calGo" data-p="-1">‹</button><b class="mname">'+(wd?wdLabel():MN[base.getMonth()]+' '+base.getFullYear())+'</b><button class="rb" style="background:#E5EEF8;color:#3A72AE" aria-label="Další" data-a="calGo" data-p="1">›</button><button class="btn yellow" data-a="calGo" data-p="0">Dnes</button><span class="calinfo">'+legendBox+'</span></div>'+
-  '<div class="legrow">'+legendBox+'</div>'+pickP+form+detail+dayListPanel()+(wd?vWeekDay():S.calView==='rooms'?vRoomsTl(base):'<div class="cal">'+['Po','Út','St','Čt','Pá','So','Ne'].map(function(h){return '<span class="h">'+h+'</span>';}).join('')+cells+'</div>')+'</div>';
+  '<div class="legrow">'+legendBox+'</div>'+pickP+form+detail+(wd?vWeekDay():S.calView==='rooms'?vRoomsTl(base):'<div class="cal">'+['Po','Út','St','Čt','Pá','So','Ne'].map(function(h){return '<span class="h">'+h+'</span>';}).join('')+cells+'</div>')+'</div>';
 }
 
 function guestRow(g){
@@ -1669,13 +1688,6 @@ A.newRoom=function(p){
  var b=roomBusy(f.cFrom,f.cTo,null);if(b[p]){toast('Pokoj '+roomLabel(p)+' je v tomto termínu obsazen ('+b[p]+').');return;}
  f.cRooms.push(p);
 };
-A.dayList=function(p){S.calDay=S.calDay===p?null:p;if(S.calDay&&mob())S.scrollToId='daylist';};
-function dayListPanel(){
- var d=S.calDay;if(!d)return '';
- var l=S.stays.filter(function(s){return s.from<=d&&d<=s.to;}).sort(function(a,b){return stayName(a)<stayName(b)?-1:1;});
- return '<div class="panel" id="daylist" style="background:#F2F6FB"><div class="row wrap"><b style="font-size:20px;font-weight:900">'+dmy(d)+' – '+l.length+' '+pl(l.length,'rezervace','rezervace','rezervací')+'</b><span class="sp"></span><button class="rb" style="background:#fff" aria-label="Zavřít" data-a="dayList" data-p="'+d+'">×</button></div>'+
-  '<div class="dlist">'+l.map(function(s){return '<button class="dlr'+(S.calSel===s.id?' sel':'')+'" data-a="selStay" data-p="'+s.id+'"><i class="dot" style="background:'+stayColor(s)+'"></i><b>'+esc(stayName(s))+'</b><small>'+rangeTxt(s.from,s.to)+roomTxt(s)+(s.from===d?' · příjezd':(s.to===d?' · odjezd':''))+'</small></button>';}).join('')+'</div></div>';
-}
 /* ---------- časová osa pokojů ---------- */
 function vRoomsTl(base){
  var y=base.getFullYear(),m=base.getMonth(),N=new Date(y,m+1,0).getDate(),first=toIso(new Date(y,m,1)),last=toIso(new Date(y,m,N));
