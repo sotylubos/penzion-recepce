@@ -522,10 +522,12 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .dlist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
 .dlr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:48px;padding:6px 12px;border-radius:14px;border:3px solid transparent;background:#fff;text-align:left;font-family:inherit;color:#243047}
 .dlr b{font-size:17px;font-weight:900}.dlr small{font-size:14px;font-weight:700;color:#566177}.dlr.sel{border-color:#243047}
-.wkw{overflow-x:auto;padding-bottom:6px}.wk{display:grid;grid-template-columns:repeat(7,minmax(112px,1fr));gap:8px;min-width:820px}
-.wkc{display:flex;flex-direction:column;gap:6px;background:#F2F6FB;border-radius:14px;padding:8px;min-width:0}.wkc.td{background:#FFF1CF;outline:3px solid #F2C14E}
-.wkc .wh{display:flex;flex-direction:column;line-height:1.2}.wkc .wh b{font-size:16px;font-weight:900}.wkc .wh small{font-size:13px;font-weight:800;color:#566177}
-.wkr{display:flex;flex-direction:column;gap:2px;text-align:left;font-family:inherit;color:#243047;background:#fff;border:3px solid transparent;border-left:8px solid var(--c);border-radius:10px;padding:6px 7px;min-height:48px}
+.wkw{overflow-x:auto;padding-bottom:6px}.wk{display:grid;grid-template-columns:repeat(7,minmax(112px,1fr));column-gap:8px;row-gap:6px;min-width:820px;min-height:300px}
+.wkc{grid-row:1/-1;display:flex;flex-direction:column;gap:6px;background:#F2F6FB;border-radius:14px;padding:8px;min-width:0}.wkc.td{background:#FFF1CF;outline:3px solid #F2C14E}
+.wkc .wh{display:flex;flex-direction:column;line-height:1.2;height:40px;flex:none}.wkc .wh b{font-size:16px;font-weight:900;white-space:nowrap}.wkc .wh small{font-size:13px;font-weight:800;color:#566177}
+.wk>.wkr{position:relative;z-index:1;align-self:start;min-width:0;margin:0;border-radius:0;box-shadow:0 2px 6px rgba(36,48,71,.18)}
+.wk>.wkr.bst{margin-left:6px;border-top-left-radius:10px;border-bottom-left-radius:10px}.wk>.wkr.ben{margin-right:6px;border-top-right-radius:10px;border-bottom-right-radius:10px}
+.wkr{display:flex;flex-direction:column;gap:2px;text-align:left;font-family:inherit;color:#243047;background:#fff;border:3px solid var(--c);border-left-width:8px;padding:6px 7px;min-height:48px}
 .wkr b{font-size:15px;font-weight:900;overflow-wrap:anywhere}.wkr small{font-size:12.5px;font-weight:700;color:#566177}.wkr.sel{border-color:#243047;border-left-color:var(--c)}
 /* časová osa pokojů */
 .tlw{overflow:auto;max-height:calc(100dvh - 210px);min-height:260px;-webkit-overflow-scrolling:touch;border-radius:14px;background:#fff;border:2px solid #D3E1F0}
@@ -887,12 +889,20 @@ function vWeekDay(){
   var np=all.reduce(function(a,s){return a+(s.to===t&&s.from!==t?0:stayPersons(s));},0);
   return '<div class="col"><div class="note p" style="font-size:18px;font-weight:800">V noci z '+dm(t)+' spí '+persTxt(np)+'.</div>'+sec('Příjezdy',ar,'#E3F2E9')+sec('Odjezdy',dp,'#FFF1CF')+sec('Ubytovaní (zůstávají)',st,'#F2F6FB')+'</div>';
  }
- for(var i=0;i<7;i++){
-  var t2=addDays(r[0],i),l=S.stays.filter(function(s){return s.from<=t2&&t2<=s.to;}).sort(byName);
-  out+='<div class="wkc'+(t2===TODAY?' td':'')+'"><div class="wh"><b>'+DN[parse(t2).getDay()].slice(0,2)+' '+dm(t2)+(t2===TODAY?' · dnes':'')+'</b><small>'+l.length+' '+pl(l.length,'rezervace','rezervace','rezervací')+'</small></div>'+
-   l.map(function(s){return '<button class="wkr'+(S.calSel===s.id?' sel':'')+'" style="--c:'+stayColor(s)+'" data-a="selStay" data-p="'+s.id+'"><b>'+esc(stayName(s))+'</b><small>'+(s.from===t2?'příjezd':(s.to===t2?'odjezd':'ubytován'))+' · '+persTxt(stayPersons(s))+roomTxt(s).replace(' · pokoj ',' · p. ')+'</small></button>';}).join('')+(l.length?'':'<span class="small">volno</span>')+'</div>';
- }
- out='<div class="wkw"><div class="wk">'+out+'</div></div>';
+ var days=[];for(var i=0;i<7;i++)days.push(addDays(r[0],i));
+ var segs=S.stays.filter(function(s){return s.from<=days[6]&&s.to>=days[0];}).map(function(s){
+  return {s:s,a:s.from<days[0]?0:days.indexOf(s.from),b:s.to>days[6]?7:days.indexOf(s.to)+1};
+ }).sort(function(x,y){return (x.s.from<y.s.from?-1:(x.s.from>y.s.from?1:0))||byName(x.s,y.s);});
+ var ends=[];
+ segs.forEach(function(g){var k=0;while(k<ends.length&&ends[k]>g.a)k++;ends[k]=g.b;g.k=k;});
+ out=days.map(function(t2,i){
+  var n=segs.filter(function(g){return g.a<=i&&i<g.b;}).length;
+  return '<div class="wkc'+(t2===TODAY?' td':'')+'" style="grid-column:'+(i+1)+'"><div class="wh"><b>'+DN[parse(t2).getDay()].slice(0,2)+' '+dm(t2)+(t2===TODAY?' · dnes':'')+'</b><small>'+n+' '+pl(n,'rezervace','rezervace','rezervací')+'</small></div>'+(n?'':'<span class="small">volno</span>')+'</div>';
+ }).join('')+segs.map(function(g){
+  var s=g.s;
+  return '<button class="wkr'+(s.from>=days[0]?' bst':'')+(s.to<=days[6]?' ben':'')+(S.calSel===s.id?' sel':'')+'" style="--c:'+stayColor(s)+';grid-column:'+(g.a+1)+'/'+(g.b+1)+';grid-row:'+(g.k+2)+'" data-a="selStay" data-p="'+s.id+'"><b>'+esc(stayName(s))+'</b><small>'+rangeTxt(s.from,s.to)+' · '+persTxt(stayPersons(s))+roomTxt(s).replace(' · pokoj ',' · p. ')+'</small></button>';
+ }).join('');
+ out='<div class="wkw"><div class="wk" style="grid-template-rows:50px '+(ends.length?'repeat('+ends.length+',auto) ':'')+'minmax(8px,1fr)">'+out+'</div></div>';
  return out;
 }
 /* Měsíc: jeden týden = jeden pruh mřížky. Každá rezervace má v týdnu svůj řádek a jeden souvislý proužek,
