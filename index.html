@@ -2201,7 +2201,7 @@ function vChk(){
  h+=subs.length?subs.map(ckSubCard).join(''):'<div class="note p">Zatím nic nečeká na kontrolu.</div>';
  h+='<b style="font-size:21px;font-weight:900;margin-top:8px">Odeslané odkazy</b>';
  h+=links.length?links.map(function(l){
-  var st=l.kind==='guest'?(l.uses>0?'<span class="tag ok">✔ vyplněno</span>':'<span class="tag y">čeká na vyplnění</span>'):'<span class="tag '+(l.uses?'ok':'y')+'">vyplnilo '+l.uses+' '+pl(l.uses,'osoba','osoby','osob')+'</span>';
+  var st=l.kind==='guest'?(l.uses>0?'<span class="tag ok">✔ vyplněno</span>':'<span class="tag y">čeká na vyplnění</span>'):'<span class="tag '+(l.uses?'ok':'y')+'">'+pl(l.uses,'vyplnila','vyplnily','vyplnilo')+' '+persTxt(l.uses)+'</span>';
   return '<div class="card" style="padding:10px 12px;display:flex;flex-direction:column;gap:6px"><div class="row wrap"><b style="font-size:18px;flex:1;min-width:160px">'+(l.kind==='guest'?'👤 ':'👥 ')+esc(l.label||'')+'</b><span class="tag g">'+esc(String(l.lang).toUpperCase())+'</span>'+st+(l.sent_at?'<span class="tag g">✉ odesláno</span>':'')+'</div>'+
    '<span class="small">'+(l.from_date?dmy(l.from_date)+' – '+dmy(l.to_date)+' · ':'')+'platí do '+dmy(String(l.expires_at).slice(0,10))+'</span>'+
    (ckActive(l)?'<div class="row wrap"><button class="btn blue" data-a="ckReopen" data-p="'+l.id+'">✉ Poslat / 📋 kopírovat</button><button class="btn red" data-a="ckLinkOff" data-p="'+l.id+'">Zrušit odkaz</button></div>':'')+'</div>';
