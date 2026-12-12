@@ -1007,7 +1007,7 @@ function vGroups(isIndiv){
 }
 
 function payPanel(g){
- var m=curMethod(g),sum=total(g),rec=S.payments.filter(function(p){return p.gid===g.id;})[0],eetNA=m==='prevod'||m==='predem',mailed=!!S.mailed[g.id];
+ var m=curMethod(g),sum=total(g),rec=S.payments.filter(function(p){return p.gid===g.id;})[0],eetNA=m==='prevod'||m==='predem',es=rec&&!eetNA?eetState(rec):'',mailed=!!S.mailed[g.id];
  var amt='<b data-total="'+g.id+'">'+kc(sum)+'</b>',bk=(m==='qr'||m==='prevod'),n=0;
  function step(t){n++;return '<div class="stp"><span class="sn">'+n+'</span><b>'+t+'</b></div>';}
  var h='<div class="bill pstep" style="gap:12px">';
@@ -1022,7 +1022,7 @@ function payPanel(g){
  if(!g.paid){
   h+=step('Potvrďte, že host zaplatil')+'<div class="cbox"><span class="chint">'+(bk?'Nejdřív se podívejte do banky, jestli peníze opravdu přišly.':'Až host předá peníze, klepněte na tlačítko níže.')+' <b>Teprve vaším klepnutím se platba zapíše.</b></span><span class="point" aria-hidden="true">👇</span><button class="paybtn cta" style="background:'+METHODS[m][1]+'" data-a="doPay" data-p="'+g.id+'"><span class="ck2">✓</span><span class="ct"><b>Potvrď, že peníze přišly nebo že platba proběhla</b><small>Klepnutím zapíšete platbu · '+METHODS[m][0]+'</small></span></button></div>';
  } else h+='<div class="note g" style="font-size:15px">Klikli jste omylem nebo host zaplatí jinak? Vyberte výše jiný způsob platby, nebo platbu vraťte zpět.</div><button class="btn red big" style="width:100%" data-a="undoPay" data-p="'+g.id+'">↩ Vrátit zpět (platba neproběhla)</button>';
- h+='<div class="row wrap actrow"><button class="btn big '+(mailed?'green':'teal')+'" data-a="doMail" data-p="'+g.id+'">'+(S.mailBusy===g.id?'Chvilku…':(mailed?'Potvrzení odesláno ✓ (poslat znovu)':'Poslat potvrzení platby e-mailem'))+'</button><button class="btn big" style="background:'+(eetNA?'#9AA3B5':(rec&&rec.eet==='ok'?'#37855A':(rec&&rec.eet==='err'?'#9C3B37':'#BC4B47')))+'" data-a="eetPay" data-p="'+g.id+'">'+(eetNA?'EET se netýká':(rec&&rec.eet==='ok'?'EET odesláno ✓':(rec&&rec.eet==='err'?'Chyba EET – zkusit znovu':'Odeslat do EET')))+'</button></div></div>';
+ h+='<div class="row wrap actrow"><button class="btn big '+(mailed?'green':'teal')+'" data-a="doMail" data-p="'+g.id+'">'+(S.mailBusy===g.id?'Chvilku…':(mailed?'Potvrzení odesláno ✓ (poslat znovu)':'Poslat potvrzení platby e-mailem'))+'</button><button class="btn big" style="background:'+(eetNA||EET.cfg.mode==='off'||es==='before'?'#9AA3B5':(es==='ok'?'#37855A':(es==='err'?'#9C3B37':'#BC4B47')))+'" data-a="eetPay" data-p="'+g.id+'">'+(eetNA?'EET se netýká':(EET.cfg.mode==='off'?'EET vypnuto':(es==='before'?'EET ještě neplatí':(es==='ok'?'EET odesláno ✓':(es==='err'?'Chyba EET – zkusit znovu':(es==='wait'?'EET čeká na odeslání':'EET: po zaplacení samo'))))))+(EET.cfg.mode==='playground'&&!eetNA?' (zkouška)':'')+'</button></div></div>';
  return h;
 }
 function billSummary(g){
@@ -1438,24 +1438,84 @@ async function doExport(kind){
  }catch(e){toast(e&&e.code==='declined'?'Ukládání jste zrušili.':'Soubor se nepodařilo uložit.');}
 }
 
-function eetRows(){return S.payments.filter(function(p){var tg0=G(p.gid);return !(tg0&&tg0.test)&&(p.method==='hotove'||p.method==='qr');}).sort(function(a,b){return a.date<b.date?1:(a.date>b.date?-1:0);});}
+/* ---------- EET: stav se čte z databáze, odesílá serverová funkce pz-eet ---------- */
+var EET={cfg:{mode:'off',jednotka:'',since:'2027-01-01'},rows:[],cert:null,busy:'',file:null,syncing:false,again:false};
+function eetCash(m){return m==='hotove'||m==='qr';}
+function eetPayRows(id){return EET.rows.filter(function(r){return r.payment_id===id&&r.env===EET.cfg.mode;});}
+/* off = vypnuto, before = před spuštěním, wait = čeká, err = chyba, ok = odesláno */
+function eetState(p){
+ if(EET.cfg.mode==='off')return 'off';
+ var rows=eetPayRows(p.id);
+ if(rows.some(function(r){return r.status==='error';}))return 'err';
+ if(!rows.length&&p.date<EET.cfg.since)return 'before';
+ var sum=rows.reduce(function(a,r){return a+Number(r.amount);},0);
+ if(!rows.length||rows.some(function(r){return r.status!=='ok';})||Math.abs(sum-p.sum)>0.005)return 'wait';
+ return 'ok';
+}
+function eetRows(){
+ var out=[],seen={};
+ S.payments.forEach(function(p){
+  var tg0=G(p.gid);if((tg0&&tg0.test)||!eetCash(p.method))return;
+  var s=eetState(p);if(s==='before'||s==='off')return;seen[p.id]=1;
+  out.push({id:p.id,name:p.name,date:p.date,method:p.method,sum:p.sum,state:s,rows:eetPayRows(p.id)});
+ });
+ /* vrácené platby a platby změněné na převod: zůstávají vidět jako storno */
+ EET.rows.forEach(function(r){
+  if(r.env!==EET.cfg.mode||seen[r.payment_id])return;seen[r.payment_id]=1;
+  var rows=eetPayRows(r.payment_id),sum=rows.reduce(function(a,x){return a+Number(x.amount);},0);
+  out.push({id:r.payment_id,name:r.name,date:toIso(new Date(r.dat_trzby)),method:r.method,sum:sum,storno:true,rows:rows,
+   state:rows.some(function(x){return x.status==='error';})?'err':(rows.some(function(x){return x.status!=='ok';})||Math.abs(sum)>0.005?'wait':'ok')});
+ });
+ return out.sort(function(a,b){return a.date<b.date?1:(a.date>b.date?-1:0);});
+}
+function eetCall(body){
+ return SB.functions.invoke('pz-eet',{body:body}).then(function(r){
+  if(r.error)throw new Error('server neodpovídá');
+  if(r.data&&r.data.ok===false)throw new Error(r.data.message||r.data.error||'nepovedlo se to');
+  return r.data;
+ });
+}
+async function eetLoad(){
+ if(!SB||!SB.from)return;
+ try{
+  var st=await eetCall({action:'status'});
+  var r=await SB.from('pz_eet').select('id,payment_id,name,method,env,amount,dat_trzby,status,pok,error').order('id',{ascending:false}).limit(1000);sbChk(r);
+  var sig=cj([st.settings,st.cert,r.data]);if(sig===EET.sig)return;EET.sig=sig;
+  EET.cfg=st.settings;EET.cert=st.cert;EET.rows=r.data||[];remoteRender();
+ }catch(e){}
+}
+/* dorovná a odešle; když to nejde (bez internetu), server to zkusí sám každých 5 minut */
+async function eetSync(action){
+ if(!SB||!SB.functions||EET.cfg.mode==='off')return;
+ if(EET.syncing){EET.again=true;return;}
+ EET.syncing=true;
+ try{await eetCall({action:action||'sync'});}catch(e){if(action==='retry')toast('EET: '+e.message+'.');}
+ await eetLoad();EET.syncing=false;
+ if(EET.again){EET.again=false;eetSync();}
+}
 function vEet(){
- var all=eetRows(),cnt={wait:0,err:0,ok:0};all.forEach(function(p){cnt[p.eet||'wait']++;});
- var f=S.eetFilter,rows=all.filter(function(p){return f==='all'||(p.eet||'wait')===f;});
- var ST={wait:['Čeká na odeslání','#F2C14E','#243047'],ok:['Odesláno','#37855A','#fff'],err:['Chyba','#BC4B47','#fff']};
+ var all=eetRows(),cnt={wait:0,err:0,ok:0};all.forEach(function(p){cnt[p.state]++;});
+ var f=S.eetFilter,rows=all.filter(function(p){return f==='all'||p.state===f;}),mode=EET.cfg.mode;
+ var ST={wait:['Čeká na odeslání','#F2C14E','#243047'],ok:['Odesláno ✓','#37855A','#fff'],err:['Chyba','#BC4B47','#fff']};
  var list=rows.map(function(p){
-  var s=p.eet||'wait',st=ST[s],mt=p.method==='qr'?'QR kód na místě':'hotovost';
-  return '<div class="row wrap eetr" style="background:'+(s==='err'?'#F8E3E1':(s==='ok'?'#E3F2E9':'#FFF6E5'))+';border-radius:16px;padding:10px 14px"><span style="flex:1;min-width:170px;display:flex;flex-direction:column"><b style="font-size:18px">'+esc(p.name)+'</b><span class="small">'+dmy(p.date)+' · '+mt+'</span>'+(s==='err'?'<span class="small" style="color:#9C3B37">'+esc(p.err||'Odeslání se nezdařilo.')+'</span>':'')+'</span><b style="font-size:18px">'+kc(p.sum)+'</b><span class="tag" style="background:'+st[1]+';color:'+st[2]+';font-size:14px;padding:7px 14px">'+st[0]+'</span>'+(s==='ok'?'':'<button class="btn" style="background:'+(s==='err'?'#9C3B37':'#BC4B47')+'" data-a="eetSend" data-p="'+p.id+'">'+(s==='err'?'Zkusit znovu':'Odeslat do EET')+'</button>')+'</div>';
- }).join('')||'<div class="note p">V tomto přehledu nic není.</div>';
- var io=isOpen('eetInfo',!mob());
+  var st=ST[p.state],mt=p.method==='qr'?'QR kód na místě':(p.method==='hotove'?'hotovost':'změněno na jiný způsob');
+  var bad=p.rows.filter(function(r){return r.error;})[0],pok=p.rows.filter(function(r){return r.pok;})[0];
+  return '<div class="row wrap eetr" style="background:'+(p.state==='err'?'#F8E3E1':(p.state==='ok'?'#E3F2E9':'#FFF6E5'))+';border-radius:16px;padding:10px 14px"><span style="flex:1;min-width:170px;display:flex;flex-direction:column"><b style="font-size:18px">'+esc(dn(p.name))+(p.storno?' · storno':'')+'</b><span class="small">'+dmy(p.date)+' · '+mt+(p.state==='ok'&&pok?' · kód '+esc(String(pok.pok).slice(0,8)):'')+'</span>'+(p.state!=='ok'&&bad?'<span class="small" style="color:#9C3B37">'+esc(bad.error)+'</span>':'')+'</span><b style="font-size:18px">'+kc(p.sum)+'</b><span class="tag" style="background:'+st[1]+';color:'+st[2]+';font-size:14px;padding:7px 14px">'+st[0]+'</span>'+(p.state==='ok'?'':'<button class="btn" style="background:'+(p.state==='err'?'#9C3B37':'#BC4B47')+'" data-a="eetSend">Zkusit teď</button>')+'</div>';
+ }).join('')||'<div class="note p">'+(mode==='off'?'EET je zatím vypnuté, nic se neposílá.':'V tomto přehledu nic není.')+'</div>';
  var chips=[['all','Všechny ('+all.length+')','#2D4F75'],['wait','Čeká ('+cnt.wait+')','#8A6512'],['err','Chyba ('+cnt.err+')','#BC4B47'],['ok','Odesláno ('+cnt.ok+')','#37855A']];
  var fsel=chips.filter(function(c){return c[0]===f;})[0];
- return '<div class="grid2 eetg"><div class="card"><div class="row wrap"><b style="font-size:19px">Platby, kterých se EET týká</b><span class="sp"></span>'+(cnt.wait?'<button class="btn green" data-a="eetAll">Odeslat všechny čekající</button>':'')+'</div>'+fold('eetf','Filtr',esc(fsel?fsel[1]:'Všechny'),'<div class="row wrap">'+chips.map(function(c){return chip(c[1],'eetFilter',c[0],f===c[0],c[2]);}).join('')+'</div><span class="small">Jen hotovost a QR kód na místě. Převody a platby předem se sem nedostanou.</span>',false,'#BC4B47')+list+'</div><div class="col">'+
-  '<div class="eetban" style="background:#BC4B47;color:#fff;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:6px;box-shadow:0 5px 0 #9C3B37"><span style="font-size:16px;font-weight:800">EET 2.0 · povinnost od</span><b style="font-size:30px;font-weight:900">1. 1. 2027</b><span style="font-size:16px;font-weight:700;line-height:1.4">Čeká na odeslání: '+cnt.wait+' · s chybou: '+cnt.err+' · odesláno: '+cnt.ok+'.</span><span style="font-size:15px;font-weight:800">Zatím nenapojeno, tlačítka jen zaznamenávají stav.</span></div>'+
-  '<div class="acc"><button class="hd" style="font-size:19px" '+tg('eetInfo',true)+'><span style="flex:1">Co se vlastně eviduje?</span><span class="pm">'+(io?'–':'+')+'</span></button>'+(io?'<div style="padding:0 18px 16px;font-size:16px;font-weight:700;line-height:1.5;display:flex;flex-direction:column;gap:6px"><span>Hotovost a QR kód ukázaný přímo u hosta.</span><span>Zatím nenapojeno na Finanční správu: tlačítka jen zaznamenávají stav, skutečné odesílání doplníme před 1. 1. 2027.</span><span>Převod na účet předem nebo platba z e-mailu se neeviduje. Platby kartou se u vás nedělají.</span><span>Když se odeslání nepovede, platba zůstane v přehledu s chybou a jde ji odeslat znovu.</span><span>Před ostrým provozem je potřeba s účetní ověřit, na které platby se povinnost přesně vztahuje.</span></div>':'')+'</div></div></div>';
+ var ban={off:['#6A7589','Vypnuto','Povinnost od 1. 1. 2027.'],playground:['#8A6512','ZKOUŠKA','Posílá se jen na zkušební server, neplatí to.'],prod:['#37855A','Zapnuto','Platby od '+dmy(EET.cfg.since)+' se posílají samy.']}[mode];
+ var info=infoI('eetinfo','Eviduje se hotovost a QR kód ukázaný přímo u hosta. Posílá se to samo po potvrzení platby, nic se nemačká. Když platbu vrátíte zpět, pošle se storno. Bez internetu se to odešle později (nejpozději do 48 hodin). Převod z domova a faktura se neevidují.','#BC4B47');
+ var left='<div class="card"><div class="row wrap"><b style="font-size:19px;flex:1">Platby v EET</b>'+(cnt.wait||cnt.err?'<button class="btn green" data-a="eetAll">Odeslat teď</button>':'')+info+'</div>'+fold('eetf','Filtr',esc(fsel?fsel[1]:'Všechny'),'<div class="row wrap">'+chips.map(function(c){return chip(c[1],'eetFilter',c[0],f===c[0],c[2]);}).join('')+'</div>',false,'#BC4B47')+list+'</div>';
+ var cert=EET.cert?'Certifikát nahraný, platí do '+dmy(toIso(new Date(EET.cert.valid_to)))+'.':'Certifikát zatím není nahraný.';
+ var set='<div class="col" style="gap:12px"><b>Režim</b><div class="row wrap">'+chip('Vypnuto','eetMode','off',mode==='off','#6A7589')+chip('Zkouška','eetMode','playground',mode==='playground','#8A6512')+chip('Ostrý provoz','eetMode','prod',mode==='prod','#37855A')+'</div>'+
+  '<div class="fld"><label for="f_eetj">Číslo evidenční jednotky (z daňového portálu)</label><div class="row"><input class="inp" style="flex:1;min-width:0" id="f_eetj" data-f="eetj" inputmode="numeric" value="'+esc(S.form.eetj!==undefined?S.form.eetj:EET.cfg.jednotka)+'"><button class="btn green" data-a="eetUnit">Uložit</button></div></div>'+
+  '<b>Pokladní certifikát</b><span class="small">'+cert+'</span><label class="btn blue" style="cursor:pointer;display:flex;align-items:center;justify-content:center">📎 '+(EET.file?esc(EET.file.name):'Vybrat soubor .p12')+'<input type="file" accept=".p12,.pfx" data-eetfile="1" style="display:none"></label>'+
+  '<div class="row"><input class="inp" style="flex:1;min-width:0" type="password" autocomplete="off" data-f="eetpw" placeholder="Heslo k certifikátu" aria-label="Heslo k certifikátu" value="'+esc(S.form.eetpw||'')+'"><button class="btn green" data-a="eetCert">'+(EET.busy==='cert'?'Chvilku…':'Nahrát')+'</button></div>'+
+  '<button class="btn teal" data-a="eetTest">'+(EET.busy==='test'?'Ověřuji…':'Ověřit spojení (nic se nezapíše)')+'</button></div>';
+ var right='<div class="col"><div class="eetban" style="background:'+ban[0]+';color:#fff;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:4px"><span style="font-size:16px;font-weight:800">EET 2.0</span><b style="font-size:30px;font-weight:900">'+ban[1]+'</b><span style="font-size:16px;font-weight:700;line-height:1.4">'+ban[2]+'</span></div>'+fold('eetset','Nastavení EET','certifikát, číslo jednotky, zapnutí',set,false,'#2D4F75')+'</div>';
+ return '<div class="grid2 eetg">'+left+right+'</div>';
 }
-
-/* ---------- celkové vykreslení ---------- */
 var NAV=[['kal','Kalendář','#F2C14E'],['skupiny','Skupiny','#8FB6E0'],['platba','Odjezd a platba','#7FBF9A'],['kniha','Kniha hostů','#8FB6E0'],['cen','Ceník','#F2C14E'],['trzby','Tržby','#7FBF9A'],['eet','EET','#E89A97'],['uby','Ubyport','#E89A97'],['checkin','Check-in','#7FBF9A'],['hist','Historie','#8FB6E0']];
 var TITLES={kal:'Rezervační kalendář',skupiny:'Skupiny hostů',indiv:'Individuální hosté',platba:'Odjezd a platba',kniha:'Kniha hostů',cen:'Ceník',trzby:'Tržby a DPH',eet:'EET',uby:'Ubyport – hlášení cizinců',checkin:'Online check-in hostů',hist:'Historie změn a obnova smazaného'};
 function render(){
@@ -1902,8 +1962,8 @@ function flush(){
  Object.keys(LAST).forEach(function(p){if(!m[p])ops.push({p:p,j:null});});
  if(!ops.length){if(SYNC!=='off')setSync('ok');return;}
  SAVING=true;setSync('save');
- var i=0,fails=0;
- function done(st){SAVING=false;setSync(st);if(st==='err')setTimeout(flush,15000);else if(AGAIN){AGAIN=false;flush();}}
+ var i=0,fails=0,payCh=ops.some(function(o){return o.p.indexOf('payments/')===0;});
+ function done(st){SAVING=false;setSync(st);if(payCh)eetSync();if(st==='err')setTimeout(flush,15000);else if(AGAIN){AGAIN=false;flush();}}
  function next(){
   if(i>=ops.length){done(fails?'err':'ok');return;}
   var o=ops[i++],ref=DB.doc(o.p),pr;
@@ -2241,7 +2301,28 @@ A.addToGroup=function(p){
  toast(h.name+' přidán(a) do skupiny '+grpName(k)+'.');
 };
 A.eetFilter=function(p){S.eetFilter=p;};
-A.eetAll=function(){S.payments.forEach(function(p){if((p.method==='hotove'||p.method==='qr')&&(p.eet||'wait')==='wait')p.eet='ok';});toast('Zaznamenáno jako odesláno. Skutečné napojení na EET zatím není – doplníme do 1. 1. 2027.');};
+A.eetAll=function(){toast('Odesílám…');eetSync('retry');};
+A.eetMode=function(p){
+ if(p===EET.cfg.mode)return;
+ var t={off:'Vypnout EET? Platby se přestanou posílat Finanční správě.',playground:'Zapnout zkoušku? Dnešní a další platby půjdou jen na zkušební server, neplatí to.',prod:'Zapnout ostrý provoz? Platby hotově a QR od 1. 1. 2027 se budou posílat Finanční správě.'}[p];
+ ask(t,'Ano',function(){eetCall({action:'config',mode:p}).then(function(){toast('Uloženo.');return eetLoad();}).then(function(){eetSync();},function(e){toast(e.message);});});
+};
+A.eetUnit=function(){
+ var v=S.form.eetj!==undefined?S.form.eetj:EET.cfg.jednotka;
+ eetCall({action:'config',jednotka:v}).then(function(){delete S.form.eetj;toast('Číslo jednotky uloženo.');eetLoad();},function(e){toast(e.message);});
+};
+A.eetCert=function(){
+ var f=EET.file,pw=S.form.eetpw||'';if(EET.busy)return;
+ if(!f||!pw){toast('Vyberte soubor certifikátu a napište heslo.');return;}
+ EET.busy='cert';var rd=new FileReader();
+ rd.onload=function(){eetCall({action:'cert',p12:String(rd.result).split(',')[1],password:pw}).then(function(){EET.busy='';EET.file=null;S.form.eetpw='';toast('Certifikát je nahraný.');EET.sig='';eetLoad().then(render);},function(e){EET.busy='';toast(e.message);render();});};
+ rd.onerror=function(){EET.busy='';toast('Soubor se nepodařilo přečíst.');};
+ rd.readAsDataURL(f);
+};
+A.eetTest=function(){
+ if(EET.busy)return;EET.busy='test';
+ eetCall({action:'test'}).then(function(r){EET.busy='';toast('Spojení s Finanční správou funguje ✓'+(r.warnings&&r.warnings.length?' Upozornění: '+r.warnings[0].text:''));render();},function(e){EET.busy='';toast('Ověření neprošlo: '+e.message);render();});
+};
 A.payFilter=function(p){S.payFilter=p;};
 A.bankChk=function(id){var x=S.payments.filter(function(q){return q.id===id;})[0];if(!x)return;
  if(!x.bank){x.bank=TODAY;toast('Platba „'+dn(x.name)+'“ ověřena v bance ✓');return;}
@@ -2295,7 +2376,7 @@ function celebrate(sumTxt){
 A.doPay=function(p){
  var g=G(p);if(g.paid)return;
  var m=curMethod(g);g.paid=m;g.inBook=true;
- S.payments.push({id:'p'+uid(),gid:g.id,name:g.name,method:m,sum:total(g),date:TODAY,eet:(m==='hotove'||m==='qr')?'wait':null,err:''});
+ S.payments.push({id:'p'+uid(),gid:g.id,name:g.name,method:m,sum:total(g),date:TODAY,at:new Date().toISOString(),eet:(m==='hotove'||m==='qr')?'wait':null,err:''});
  toast('Platba zapsána. Klikli jste omylem? Je tu tlačítko „Vrátit zpět“.');
  celebrate(kc(total(g)));
 };
@@ -2354,12 +2435,16 @@ A.mailSend=function(){
 };
 A.eetPay=function(p){
  var g=G(p),m=curMethod(g);
- if(m==='prevod'||m==='predem'){toast('Platba převodem nebo fakturou se do EET neeviduje.');return;}
+ if(!eetCash(m)){toast('Platba převodem nebo fakturou se do EET neeviduje.');return;}
  var r=S.payments.filter(function(x){return x.gid===p;})[0];
  if(!r){toast('Nejdřív zapište platbu („Platba proběhla“).');return;}
- r.eet='ok';r.err='';toast('Zaznamenáno jako odesláno. Skutečné napojení na EET zatím není – doplníme do 1. 1. 2027.');
+ var st=eetState(r);
+ if(st==='off'){toast('EET je zatím vypnuté.');return;}
+ if(st==='before'){toast('Tahle platba je z doby před spuštěním EET.');return;}
+ if(st==='ok'){toast('Odesláno do EET ✓');return;}
+ toast('Odesílám do EET…');eetSync('retry');
 };
-A.eetSend=function(p){var r=S.payments.filter(function(x){return x.id===p;})[0];r.eet='ok';r.err='';toast('Zaznamenáno jako odesláno. Skutečné napojení na EET zatím není – doplníme do 1. 1. 2027.');};
+A.eetSend=function(){toast('Odesílám do EET…');eetSync('retry');};
 A.payStay=function(p){
  var s=S.stays.filter(function(x){return x.id===p;})[0];
  if(!(s.from<=TODAY&&TODAY<=s.to)){toast('Účtovat jde, až jsou hosté ubytovaní (menu Odjezd a platba).');return;}
@@ -2764,6 +2849,7 @@ document.addEventListener('click',function(e){
  fn(el.dataset.p===undefined?'':el.dataset.p,el);render();dirty();
 });
 document.addEventListener('input',function(){dirty();});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.eetfile){EET.file=t.files&&t.files[0]||null;render();}});
 document.addEventListener('change',function(e){var t=e.target,m=S.mailPrev;if(!t||!t.dataset||t.dataset.mp===undefined||!m||m.view)return;
  var seq=(m.seq=(m.seq||0)+1);
  sendReceipt(Object.assign(mpData(m),{preview:true})).then(function(r){if(S.mailPrev!==m||m.seq!==seq||!r||!r.html)return;m.html=r.html;var f=document.querySelector('.askc iframe');if(f)f.srcdoc=r.html;},function(){toast('Náhled se nepodařilo obnovit.');});});
@@ -2865,9 +2951,10 @@ async function startSb(){
   await sbResync(true);
   clearTimeout(t);LOADED=true;LOADMSG='';afterLoad();setSync('ok');render();
   sbRealtime();
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')queueResync(200);});
+  eetLoad().then(function(){eetSync();});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){queueResync(200);eetLoad();}});
   window.addEventListener('online',function(){queueResync(500);});
-  setInterval(function(){if(document.visibilityState==='visible'&&!SAVING)queueResync(0);},60000);
+  setInterval(function(){if(document.visibilityState==='visible'&&!SAVING){queueResync(0);eetLoad();}},60000);
  }catch(e){clearTimeout(t);LOADMSG='err';renderLoading();}
 }
 function loginHtml(){
