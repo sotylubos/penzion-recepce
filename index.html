@@ -613,6 +613,7 @@ input[data-dpk]{cursor:pointer}
  .scroll.fit .dn{font-size:11px}
  .scroll.fit .ibtn{width:28px;height:28px;min-height:28px;font-size:16px}
 }
+.qrsig{z-index:210;overflow:auto}.qrsig .askc{position:relative;margin:auto;padding:16px;gap:10px}.qrsig .infw{position:static}.qrsig .ibub{left:16px;right:16px;width:auto;top:64px}
 </style>
 </head>
 <body>
@@ -1164,7 +1165,7 @@ function vBook(){
   if(o)det='<div style="padding:0 16px 14px;display:flex;flex-direction:column;gap:12px">'+(b.gid&&G(b.gid)&&G(b.gid).arrived&&!G(b.gid).inBook?'<div class="row"><button class="btn red" data-a="bkUndo" data-p="'+b.gid+'">↩ Vrátit potvrzení příjezdu</button></div>':'')+'<div style="display:flex;flex-direction:column;gap:6px"><span class="small b">Pobyty</span><span class="row wrap">'+b.stays.map(function(x){return '<span class="tag" style="background:#fff;font-size:15px;padding:6px 14px">'+dmy(x.from)+' – '+dmy(x.to)+'</span>';}).join('')+'</span></div>'+
    (b.cg&&!b.gid&&G(b.cg)?'<span class="small b">Doprovod hosta '+esc(dn(b.of||''))+'. Údaje se uloží i u něj.</span>'+compFields(G(b.cg),b.ci):'')+(b.gid&&G(b.gid)&&G(b.gid).paid?'<div class="row wrap"><button class="btn blue big" data-a="bookPay" data-p="'+b.gid+'">💳 Platba a potvrzení o platbě</button></div>':(b.gid&&G(b.gid)&&G(b.gid).here?'<div class="row wrap"><button class="btn yellow big" data-a="bookPay" data-p="'+b.gid+'">💳 Účtovat</button></div>':''))+
    (b.cg&&!b.gid?'':b.gid&&G(b.gid)?nameFields(G(b.gid))+'<div class="fg">'+[['addr','Adresa'],['doc','Číslo dokladu'],['born','Datum narození'],['email','E-mail'],['phone','Telefon']].map(function(f){return '<div class="fld"><label for="bi_'+b.gid+f[0]+'">'+f[1]+'</label><input '+(f[0]==='born'?'type="date" ':'')+'class="inp w" id="bi_'+b.gid+f[0]+'" data-bind="'+b.gid+'|'+f[0]+'" value="'+esc(b[f[0]]||'')+'"></div>';}).join('')+'</div><div class="row wrap">'+natPick('g|'+b.gid)+'</div>':'<span style="font-size:16px;font-weight:700;line-height:1.5">Narozen(a): '+(b.born?dmy(b.born):'[doplní se]')+' · Adresa: '+esc(b.addr||'[doplní se]')+' · Doklad: '+esc(b.doc||'[doplní se]')+' · Země: '+esc((natInfo(b.nat)||{name:b.nat||'[doplní se]'}).name)+' · E-mail: '+esc(b.email||'[doplní se]')+' · Telefon: '+esc(b.phone||'[doplní se]')+'</span>')+
-   (b.foreign?'<span class="row wrap"><b style="font-size:16px">Hlášení cizinecké policii:</b><button class="btn" style="background:'+(pd?'#37855A':'#BC4B47')+'" data-a="police" data-p="'+b.id+'">'+(pd?'Nahlášeno ✓':'Čeká na nahlášení')+'</button><button class="btn blue" data-a="sigBook" data-p="'+b.id+'">✍ Podepsat na tabletu</button><button class="btn blue" data-a="ubyPrintBook" data-p="'+b.id+'">🖨 Formulář k podpisu</button></span>':'')+
+   (b.foreign?'<span class="row wrap"><b style="font-size:16px">Hlášení cizinecké policii:</b><button class="btn" style="background:'+(pd?'#37855A':'#BC4B47')+'" data-a="police" data-p="'+b.id+'">'+(pd?'Nahlášeno ✓':'Čeká na nahlášení')+'</button><button class="btn blue" data-a="sigBook" data-p="'+b.id+'">✍ Podepsat na tabletu</button><button class="btn green" data-a="sigQrBook" data-p="'+b.id+'">📱 Podepsat na mobilu</button><button class="btn blue" data-a="ubyPrintBook" data-p="'+b.id+'">🖨 Formulář k podpisu</button></span>':'')+
    act+(pm?'':(bookDelIds(b).length?termDelBtns(b):(b.cg&&!b.gid?'<span class="small">Doprovod odeberete u hlavního hosta snížením počtu osob v účtu.</span>':'<span class="small">Host má potvrzený příjezd, záznam v knize hostů zůstává.</span>')))+'</div>';
   return '<div class="gcard" style="background:'+(o?'#E5EEF8':'#fff')+';box-shadow:0 3px 0 #F0DFC0"><div class="krow">'+'<'+(page?'div':'button')+' class="ktg" '+(page?'':'data-a="bookOpen" data-p="'+b.id+'"')+'><span class="kn"><b>'+esc(b.name)+'</b><span class="small">'+(last?'naposledy '+dmy(last.from)+' – '+dmy(last.to):'')+'</span></span><span class="tag" style="background:'+bGrpColor(b.grp)+';color:#fff">'+esc(bGrpName(b.grp))+'</span>'+(b.foreign?'<span class="tag y">'+esc(natLabel(b.nat))+'</span>':'')+''+(b.pending?'<span class="tag" style="background:#F2C14E;color:#243047">čeká na potvrzení</span>':'')+((b.gid||b.cg)&&(!b.addr||!b.doc||!b.born)?'<span class="tag bad">doplnit údaje</span>':'')+(b.cg&&!b.gid?'<span class="tag" style="background:#E5EEF8">doprovod</span>':'')+'<span class="tag" style="background:#E5EEF8;font-size:14px">'+sh.length+' '+pl(sh.length,'pobyt','pobyty','pobytů')+'</span><span class="pm">'+(page?'':'›')+'</span></'+(page?'div':'button')+'>'+(b.pending&&!pm?'<button class="btn green" data-a="bkConfirm" data-p="'+(b.gid||b.cg)+'">Potvrdit příjezd</button>':'')+'</div>'+det+'</div>';
  };
@@ -1467,7 +1468,7 @@ function render(){
  app.innerHTML='<div class="app"><nav class="side'+(S.navOpen?' open':'')+'"><div class="logo"><i>9</i><div><b>Na Devítce</b><span>penzion · recepce</span></div></div>'+
   '<button class="burger" data-a="menu" aria-label="Hlavní menu" aria-expanded="'+(S.navOpen?'true':'false')+'"><span class="bl"><i></i><i></i><i></i></span><b>Menu</b></button>'+
   '<div class="navs">'+nav+'</div></nav>'+(S.navOpen?'<div class="navbd" data-a="menu"></div>':'')+
-  '<div class="main"><div class="top"><div><h1>'+TITLES[S.screen]+'</h1><small>'+DN[parse(TODAY).getDay()].toLowerCase()+' '+dmy(TODAY)+'</small></div>'+syncChip()+'</div><div class="scroll'+(S.screen==='kal'?' fit':'')+'">'+body+'</div></div></div>'+(S.sigFor?vSig():'')+payModalHtml()+mailPrevHtml()+ckModalHtml()+askHtml();
+  '<div class="main"><div class="top"><div><h1>'+TITLES[S.screen]+'</h1><small>'+DN[parse(TODAY).getDay()].toLowerCase()+' '+dmy(TODAY)+'</small></div>'+syncChip()+'</div><div class="scroll'+(S.screen==='kal'?' fit':'')+'">'+body+'</div></div></div>'+(S.sigFor?vSig():'')+payModalHtml()+mailPrevHtml()+ckModalHtml()+signQrHtml()+askHtml();
  var npm=app.querySelector('.pmc');if(npm)npm.scrollTop=pms;
  var sc=app.querySelector('.scroll');if(sc)sc.scrollTop=S.scrollTop?0:st;S.scrollTop=false;
  var ntw=app.querySelector('.tlw');if(ntw){if(okey&&okey===ntw.dataset.k){ntw.scrollLeft=osx;ntw.scrollTop=osy;}else{var inn=ntw.querySelector('.tlin'),lw=104;ntw.scrollLeft=Math.max(0,Number(ntw.dataset.sx||0)*((inn?inn.scrollWidth:ntw.scrollWidth)-lw)-30);}}
@@ -2513,7 +2514,7 @@ function vUby(){
  if(it.noNat.length)h+='<div class="panel" style="background:#F8E3E1"><b>Chybí země u hostů:</b><span style="font-size:17px;line-height:1.5">'+it.noNat.map(esc).join(', ')+'</span><span class="small">Bez země nepoznám, jestli jde o cizince. Doplňte ji v kartě hosta nebo v Knize hostů.</span></div>';
  h+='<div class="panel" style="background:#fff;box-shadow:0 3px 0 #F0DFC0"><div class="row wrap"><b style="font-size:19px">K nahlášení ('+todo.length+')</b><span class="sp"></span>'+(todo.some(function(x){return !x.issues.length;})?chip('Vybrat všechny','ubySelAll','1',false,'#37855A')+chip('Zrušit výběr','ubySelAll','0',false,'#BC4B47'):'')+'</div>';
  if(!todo.length)h+='<span style="font-size:17px">Žádný cizinec nečeká na nahlášení. ✓</span>';
- h+=todo.map(function(x){var late=x.dl<TODAY;return '<div class="gcard" style="display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:'+(x.issues.length?'#FFF1CF':'#E5EEF8')+'"><div class="row wrap"><b style="font-size:18px">'+esc(x.name)+'</b><span class="tag">'+esc(x.nat)+'</span><span class="sp"></span><span class="tag '+(late?'bad':'ok')+'">do '+dmy(x.dl)+(late?' (po lhůtě)':'')+'</span></div><span style="font-size:16px">'+dmy(x.from)+' – '+dmy(x.to)+(x.born?' · nar. '+dmy(x.born):'')+(x.doc?' · doklad '+esc(x.doc):'')+'</span>'+(x.issues.length?'<span style="font-size:16px;font-weight:800;color:#BC4B47">Chybí: '+x.issues.join(', ')+'</span>':'<span class="small">Příjmení: '+esc(x.last)+' · Jméno: '+esc(x.first)+' · Kód země: '+esc(x.code)+'</span>')+'<div class="row wrap">'+(x.issues.length?'':'<button class="btn '+(ubySel(x)?'green':'grey')+'" data-a="ubyTog" data-p="'+esc(x.key)+'">'+(ubySel(x)?'☑ Do souboru':'☐ Nezahrnout')+'</button>')+'<button class="btn '+(x.signed?'lgreen':'teal')+'" data-a="sigOpen" data-p="'+esc(x.key)+'">'+(x.signed?'✍ Podepsáno – zobrazit':'✍ Podepsat na tabletu')+'</button><button class="btn blue" data-a="ubyPrint" data-p="'+esc(x.key)+'">🖨 '+(x.signed?'Stáhnout podepsaný formulář':'Vytisknout formulář k podpisu')+'</button></div></div>';}).join('');
+ h+=todo.map(function(x){var late=x.dl<TODAY;return '<div class="gcard" style="display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:'+(x.issues.length?'#FFF1CF':'#E5EEF8')+'"><div class="row wrap"><b style="font-size:18px">'+esc(x.name)+'</b><span class="tag">'+esc(x.nat)+'</span><span class="sp"></span><span class="tag '+(late?'bad':'ok')+'">do '+dmy(x.dl)+(late?' (po lhůtě)':'')+'</span></div><span style="font-size:16px">'+dmy(x.from)+' – '+dmy(x.to)+(x.born?' · nar. '+dmy(x.born):'')+(x.doc?' · doklad '+esc(x.doc):'')+'</span>'+(x.issues.length?'<span style="font-size:16px;font-weight:800;color:#BC4B47">Chybí: '+x.issues.join(', ')+'</span>':'<span class="small">Příjmení: '+esc(x.last)+' · Jméno: '+esc(x.first)+' · Kód země: '+esc(x.code)+'</span>')+'<div class="row wrap">'+(x.issues.length?'':'<button class="btn '+(ubySel(x)?'green':'grey')+'" data-a="ubyTog" data-p="'+esc(x.key)+'">'+(ubySel(x)?'☑ Do souboru':'☐ Nezahrnout')+'</button>')+'<button class="btn '+(x.signed?'lgreen':'teal')+'" data-a="sigOpen" data-p="'+esc(x.key)+'">'+(x.signed?'✍ Podepsáno – zobrazit':'✍ Podepsat na tabletu')+'</button>'+(x.signed?'':'<button class="btn green" data-a="sigQr" data-p="'+esc(x.key)+'">📱 Podepsat na mobilu</button>')+'<button class="btn blue" data-a="ubyPrint" data-p="'+esc(x.key)+'">🖨 '+(x.signed?'Stáhnout podepsaný formulář':'Vytisknout formulář k podpisu')+'</button></div></div>';}).join('');
  h+='<div class="row wrap">'+(todo.length>1?'<button class="btn blue big" data-a="ubyPrintAll">🖨 Vytisknout formuláře všem v seznamu ('+todo.length+')</button>':'')+'<button class="btn blue big" data-a="ubyDl"'+(ok.length&&cfgOk?'':' style="opacity:.5"')+'>Stáhnout soubor pro Ubyport ('+Math.min(ok.length,99)+')</button></div>';
  if(ok.length&&!cfgOk)h+='<span class="small">Nejdřív vyplňte IDUB a zkratku výše.</span>';
  if(todo.some(function(x){return x.issues.length;}))h+='<span class="small">Hosté s chybějícími údaji se do souboru nedostanou, dokud je nedoplníte.</span>';
@@ -2646,7 +2647,7 @@ function vSig(){
  function fld(cz,en,de,inner){return '<div class="fld">'+'<label>'+bl(cz,en,de)+'</label>'+inner+'</div>';}
  function inp(key,val,type){return g?'<input class="inp w" style="font-size:20px" '+(type?'type="'+type+'" ':'')+'data-bind="'+g.id+'|'+key+'" value="'+esc(val||'')+'" autocomplete="off">':'<div class="inp w" style="font-size:20px;display:flex;align-items:center">'+esc(val||'')+'</div>';}
  var h='<div id="sigov" style="position:fixed;inset:0;z-index:200;background:#FFF6E5;overflow:auto;-webkit-overflow-scrolling:touch"><div style="max-width:860px;margin:0 auto;padding:18px 18px 40px;display:flex;flex-direction:column;gap:16px">';
- h+='<div class="row wrap"><button class="btn yellow big" data-a="sigClose">‹ Zpět</button><span class="sp"></span></div>';
+ h+='<div class="row wrap"><button class="btn yellow big" data-a="sigClose">‹ Zpět</button><span class="sp"></span><button class="btn green big" data-a="sigQr" data-p="'+esc(S.sigFor)+'">📱 Podepsat na mobilu</button></div>';
  h+='<div><b style="font-size:28px;color:#2D4F75;display:block">Přihlašovací tiskopis pro ubytované cizince</b><span style="font-size:17px;font-weight:700;color:#566177">Registration form for foreign guests · Meldeschein für ausländische Gäste</span></div>';
  h+='<div class="panel" style="background:#F2F6FB"><span style="font-size:14px;font-weight:800;color:#3A72AE">Ubytovatel / Accommodation / Unterkunft</span><b style="font-size:20px">'+esc(bz.name||c.name||'Penzion Na Devítce')+'</b><span style="font-size:16px">'+esc([bz.addr,bz.ico?'IČO '+bz.ico:'',c.idub?'IDUB '+c.idub:''].filter(Boolean).join(' · '))+'</span></div>';
  h+='<div class="panel" style="background:#fff;box-shadow:0 3px 0 #F0DFC0"><div class="fg">';
@@ -2687,6 +2688,7 @@ A.sigClose=function(){S.sigFor=null;S.sigStrokes=[];S.sigRedo=false;};
 A.sigClear=function(){S.sigStrokes=[];};
 A.sigDel=function(){var f=sigFind(S.sigFor),x=f&&recObj(recFor(f.r,f.s));if(!x||!x.sig)return;
  if(arm('sigDel','Opravdu? Podpis se smaže a nejde vrátit.'))return;
+ if(SB)SB.from('pz_sign_links').delete().eq('sig_key',S.sigFor).then(function(){});
  delete x.sig;S.sigRedo=false;S.sigStrokes=[];toast('Podpis je smazaný.');};
 A.sigRedo=function(){S.sigRedo=true;S.sigStrokes=[];};
 A.sigSave=function(){
@@ -2704,6 +2706,56 @@ A.sigSave=function(){
  x.sig={img:cv.toDataURL('image/png'),at:toIso(n)+'T'+z2(n.getHours())+':'+z2(n.getMinutes()),from:f.s.from,to:f.s.to};
  S.sigStrokes=[];S.sigRedo=false;toast('Podpis je uložený. ✍');
 };
+
+/* ---------- podpis na mobilu přes QR kód ---------- */
+var QRS=null,QRT=null,QRBUSY=false;
+function sigTok(){var a=new Uint8Array(32);crypto.getRandomValues(a);return btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function signQrHtml(){
+ var q=QRS;if(!q)return '';
+ var body=q.state==='done'?'<b style="color:#37855A">✓ Podpis dorazil</b><img src="'+q.img+'" alt="Podpis" style="max-width:100%;height:120px;object-fit:contain;border:3px solid #37855A;border-radius:14px;background:#fff">'
+  :q.state==='err'?'<b style="color:#BC4B47">QR kód se nepodařilo připravit. Zkontrolujte internet.</b>'
+  :q.state==='load'?'<b>Připravuji QR kód…</b>'
+  :'<div style="display:flex;justify-content:center">'+qrSvg(q.url,260).replace('QR kód pro platbu','QR kód pro podpis')+'</div>'+(q.miss?'<span class="small" style="color:#9C3B37;font-weight:800">Chybí: '+esc(q.miss)+'</span>':'')+'<span style="font-size:16px;font-weight:800">Čekám na podpis…</span>';
+ return '<div class="askov qrsig" role="dialog" aria-modal="true" aria-label="Podpis na mobilu"><div class="askc" style="text-align:center"><div class="row" style="gap:8px;align-items:center;justify-content:center"><b>📱 '+esc(q.name)+'</b>'+infoI('qrsig','Namiřte na kód foťák mobilu a otevřete odkaz. Podepsat se dá i na mobilu hosta. Na mobilu je vidět jen tento jeden host. Kód platí 30 minut a jen na jeden podpis. Podpis se v počítači objeví sám.')+'</div>'+body+
+  '<button class="btn '+(q.state==='done'?'green':'yellow')+' big" data-a="sigQrClose">'+(q.state==='done'?'Hotovo':'Zavřít')+'</button></div></div>';
+}
+A.sigQrBook=function(id){var r=bookRows().filter(function(x){return x.id===id;})[0];if(!r||!r.stays.length)return;var s=r.stays.filter(function(t){return t.from<=TODAY&&t.to>=TODAY;})[0]||r.stays[0];A.sigQr(r.id+'|'+s.from+'|'+s.to);};
+A.sigQr=function(key){
+ if(!SB){toast('Podpis na mobilu funguje jen v přihlášené appce.');return;}
+ var f=sigFind(key);if(!f||!recObj(recFor(f.r,f.s))){toast('Hosta se nepodařilo najít.');return;}
+ var it=ubyItemFor(f.r,f.s),c=ubyS().cfg,bz=S.biz||{},tok=sigTok();
+ var miss=[[it.born,'datum narození'],[it.doc,'číslo dokladu'],[it.addr,'bydliště'],[it.nat,'země']].filter(function(x){return !x[0];}).map(function(x){return x[1];}).join(', ');
+ var data={first:it.pFirst,last:it.pLast,born:it.born?ubyDp(it.born):'',nat:it.nat,doc:it.doc,visa:it.visa,addr:it.addr,stay:ubyDp(it.from)+' – '+ubyDp(it.to),host:[bz.name||c.name||'Penzion Na Devítce',bz.addr].filter(Boolean).join(', ')};
+ var q=QRS={key:key,token:tok,name:it.name,miss:miss,state:'load',url:new URL('podpis.html',location.href.split('#')[0].split('?')[0]).href+'#t='+tok};
+ clearInterval(QRT);
+ SB.from('pz_sign_links').delete().eq('sig_key',key).is('sig',null).then(function(){
+  return SB.from('pz_sign_links').insert({token:tok,sig_key:key,data:data});
+ }).then(function(r){
+  if(QRS!==q)return;q.state=r.error?'err':'wait';render();
+  if(!r.error)QRT=setInterval(sigPull,2500);
+ },function(){if(QRS===q){q.state='err';render();}});
+};
+A.sigQrClose=function(){QRS=null;clearInterval(QRT);S.sigRedo=false;setTimeout(sigPull,1500);};
+function allSaved(){var m=curDocs();return Object.keys(m).every(function(p){return LAST[p]===cj(m[p]);});}
+/* převezme podpisy z mobilu; záznam se maže až poté, co je podpis uložený u hosta */
+async function sigPull(){
+ if(!SB||!LOADED||RO||QRBUSY)return;QRBUSY=true;
+ try{
+  var r=await SB.from('pz_sign_links').select('token,sig_key,sig,signed_at').not('sig','is',null).order('signed_at',{ascending:true}).limit(50);
+  if(!r.error)for(var i=0;i<r.data.length;i++){
+   var row=r.data[i],f=sigFind(row.sig_key),x=f&&recObj(recFor(f.r,f.s));
+   if(!x||!/^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/.test(row.sig))continue;
+   var n=new Date(row.signed_at),z2=function(v){return (v<10?'0':'')+v;},at=toIso(n)+'T'+z2(n.getHours())+':'+z2(n.getMinutes());
+   var has=x.sig&&x.sig.img===row.sig,older=x.sig&&!has&&x.sig.at>at,changed=false;
+   if(!has&&!older){x.sig={img:row.sig,at:at,from:f.s.from,to:f.s.to};changed=true;dirty();toast('Podpis z mobilu je uložený. ✍');}
+   if(QRS&&QRS.token===row.token&&QRS.state!=='done'){QRS.state='done';QRS.img=row.sig;S.sigRedo=false;changed=true;}
+   if(changed)render();
+   else if((has&&allSaved())||older)await SB.from('pz_sign_links').delete().eq('token',row.token);
+  }
+ }catch(e){}
+ QRBUSY=false;
+}
+setInterval(function(){if(document.visibilityState==='visible')sigPull();},15000);
 
 /* ---------- události ---------- */
 document.addEventListener('click',function(e){

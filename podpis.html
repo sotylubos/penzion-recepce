@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://bnckyiveqebzzzxuoluj.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Podpis · Penzion Na Devítce</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#FFF6E5;color:#1F2340;font:17px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:10px 10px 24px}
+.top{background:#3A72AE;color:#fff;border-radius:14px;padding:10px 12px;font-weight:800;font-size:19px}
+.top small{display:block;font-size:13px;font-weight:600}
+.card{background:#fff;border:2px solid #8FB6E0;border-radius:14px;padding:10px 12px;margin-top:10px}
+.r{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #E5EEF8}
+.r:last-child{border:0}
+.r span{font-size:13px;color:#566177;flex:none;max-width:46%}
+.r b{text-align:right;overflow-wrap:anywhere}
+.sm{font-size:14px;color:#566177}
+canvas{width:100%;height:230px;background:#fff;border:3px dashed #3A72AE;border-radius:14px;touch-action:none;display:block;margin-top:8px}
+.btns{display:flex;gap:8px;margin-top:10px}
+button{border:0;border-radius:14px;padding:14px;font-family:inherit;font-weight:800;font-size:18px;color:#fff;cursor:pointer}
+.g{background:#37855A;flex:2}.x{background:#BC4B47;flex:1}
+button:disabled{opacity:.6}
+.big{text-align:center;padding:36px 14px;font-size:19px;font-weight:700}
+.big div{font-size:64px}
+.err{color:#BC4B47;font-weight:700;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">🏡 Penzion Na Devítce<small>Podpis · Signature · Unterschrift</small></div>
+ <div id="app"><div class="card big"><div>⏳</div></div></div>
+</div>
+<script>
+var API='https://bnckyiveqebzzzxuoluj.supabase.co/rest/v1/rpc/',KEY='sb_publishable_9-08pVFy82_mNy3rRVh-6w_gUZwOe3I';
+var tok=(location.hash.match(/[#&]t=([A-Za-z0-9_-]+)/)||[])[1]||'';
+var strokes=[],down=false,cur=null;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function rpc(fn,body){return fetch(API+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+function big(em,cz,en){$('app').innerHTML='<div class="card big"><div>'+em+'</div>'+cz+'<p class="sm">'+en+'</p></div>';}
+function done(){big('✅','Děkujeme, podpis je uložený.','Thank you, your signature is saved. · Danke, Ihre Unterschrift ist gespeichert.');}
+function gone(){big('⌛','Tenhle QR kód už neplatí. Poproste recepci o nový.','This code has expired, please ask for a new one. · Dieser Code ist abgelaufen.');}
+function retry(){big('📡','Nejde se připojit.','No connection · Keine Verbindung');var b=document.createElement('button');b.className='g';b.textContent='Zkusit znovu / Retry';b.onclick=load;$('app').firstChild.appendChild(b);}
+function load(){
+ if(!tok){gone();return;}
+ rpc('pz_sign_info',{p_token:tok}).then(function(r){if(!r)gone();else if(r.signed)done();else form(r.data);},retry);
+}
+function form(d){
+ var rows=[['Příjmení · Surname · Nachname',d.last],['Jméno · First name · Vorname',d.first],['Datum narození · Date of birth',d.born],['Státní občanství · Nationality',d.nat],['Doklad · Passport / ID',d.doc],['Vízum · Visa',d.visa],['Bydliště · Home address',d.addr],['Pobyt · Stay · Aufenthalt',d.stay],['Ubytovatel · Accommodation',d.host]];
+ $('app').innerHTML='<div class="card"><b>Přihlašovací tiskopis pro cizince</b><div class="sm">Registration form for foreign guests · Meldeschein</div>'+
+  rows.filter(function(x){return x[1];}).map(function(x){return '<div class="r"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>';}).join('')+
+  '</div><div class="card"><b>Potvrzuji, že uvedené údaje jsou pravdivé.</b><div class="sm">I confirm that the information above is correct. · Ich bestätige die Richtigkeit der Angaben.</div>'+
+  '<canvas id="pad" aria-label="Podpis"></canvas><div class="err" id="err"></div><div class="btns"><button class="x" id="clr">Smazat / Clear</button><button class="g" id="save">Uložit podpis / Save</button></div></div>';
+ var cv=$('pad');
+ cv.addEventListener('pointerdown',function(e){e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(x){}down=true;cur=[pt(e,cv)];strokes.push(cur);draw();});
+ cv.addEventListener('pointermove',function(e){if(!down)return;e.preventDefault();cur.push(pt(e,cv));draw();});
+ ['pointerup','pointercancel'].forEach(function(t){cv.addEventListener(t,function(){down=false;});});
+ $('clr').onclick=function(){strokes=[];$('err').textContent='';draw();};
+ $('save').onclick=save;
+ draw();
+}
+function pt(e,cv){var r=cv.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))];}
+function draw(){
+ var cv=$('pad');if(!cv)return;var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
+ var cx=cv.getContext('2d');cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#1B2436';cx.lineWidth=3.5*d;
+ strokes.forEach(function(s){cx.beginPath();s.forEach(function(p,i){var X=p[0]*cv.width,Y=p[1]*cv.height;if(i)cx.lineTo(X,Y);else cx.moveTo(X,Y);});if(s.length===1)cx.lineTo(s[0][0]*cv.width+.1,s[0][1]*cv.height);cx.stroke();});
+}
+window.addEventListener('resize',draw);
+/* stejný ořez a velikost jako podpis na tabletu v appce */
+function png(){
+ var FW=900,FH=270,x0=1,y0=1,x1=0,y1=0;strokes.forEach(function(s){s.forEach(function(p){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);});});
+ x0=Math.max(0,x0-.02);y0=Math.max(0,y0-.04);x1=Math.min(1,x1+.02);y1=Math.min(1,y1+.04);
+ var cv=document.createElement('canvas');cv.width=Math.max(60,Math.round((x1-x0)*FW));cv.height=Math.max(40,Math.round((y1-y0)*FH));var cx=cv.getContext('2d');
+ cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#1B2436';cx.lineWidth=5;
+ function px(p){return [(p[0]-x0)*FW,(p[1]-y0)*FH];}
+ strokes.forEach(function(s){cx.beginPath();s.forEach(function(p,i){var q=px(p);if(i)cx.lineTo(q[0],q[1]);else cx.moveTo(q[0],q[1]);});if(s.length===1){var q=px(s[0]);cx.lineTo(q[0]+.5,q[1]);}cx.stroke();});
+ return cv.toDataURL('image/png');
+}
+function save(){
+ if(!strokes.length){$('err').textContent='Nejdřív se podepište. / Please sign first.';return;}
+ $('save').disabled=true;$('err').textContent='';
+ rpc('pz_sign_submit',{p_token:tok,p_sig:png()}).then(function(ok){if(ok)done();else load();},function(){$('save').disabled=false;$('err').textContent='Nepovedlo se odeslat, zkuste to znovu. / Sending failed, try again.';});
+}
+window.addEventListener('hashchange',function(){location.reload();});
+load();
+</script>
+</body>
+</html>
