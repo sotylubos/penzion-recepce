@@ -645,7 +645,7 @@ function pl(n,a,b,c){return n===1?a:(n>=2&&n<=4?b:c);}
 function persTxt(n){return n+' '+pl(n,'osoba','osoby','osob');}
 
 var PL={ub:['Ubytování','noc'],di:['Dítě 3–12 let','dítě a noc'],st:['Dítě / student 12–18 let','osoba a noc'],sn:['Snídaně','ks'],ob:['Oběd','ks'],ve:['Večeře','ks'],ka:['Káva','ks'],pp:['Místní poplatek z pobytu','os. a noc'],ux:['Ubytování – extra pokoj (1 osoba)','osoba a noc'],pes:['Pes','pes a noc']};
-var METHODS={hotove:['Hotově','#37855A','#E3F2E9'],qr:['QR kód','#3A72AE','#E5EEF8'],prevod:['Převodem','#8A6512','#FFF1CF'],predem:['Zaplaceno předem','#5E6B80','#E8ECF2']};
+var METHODS={hotove:['Hotově','#37855A','#E3F2E9'],qr:['QR kód','#3A72AE','#E5EEF8'],prevod:['Převodem','#8A6512','#FFF1CF'],predem:['Zaplaceno fakturou','#5E6B80','#E8ECF2']};
 
 var HIST0=[];
 
@@ -1017,7 +1017,7 @@ function payPanel(g){
  h+=step('Jak host platí?')+'<div class="mgrid">'+Object.keys(METHODS).map(function(k){var a=m===k;return '<button class="mbtn'+(a?' on':'')+'" style="background:'+(a?METHODS[k][1]:METHODS[k][2])+';color:'+(a?'#fff':'#243047')+'" data-a="payMethod" data-p="'+g.id+'|'+k+'">'+(a?'✓ ':'')+METHODS[k][0]+'</button>';}).join('')+'</div>';
  if(m==='qr')h+=(g.paid?'':step('Host naskenuje QR kód'))+'<div data-qr="'+g.id+'">'+qrBlock(g)+'</div>';
  if(m==='prevod')h+='<div class="note p" style="font-size:15px">Hostovi se e-mailem pošle faktura s číslem účtu a variabilním symbolem. Platbu zapíšete, až peníze dorazí.</div>';
- if(m==='predem')h+='<div class="note p" style="font-size:15px">Host už zaplatil dopředu. Zapíše se jen, že je vyrovnáno.</div>';
+ if(m==='predem')h+='<div class="note p" style="font-size:15px">Host zaplatil fakturou. Zapíše se jen, že je vyrovnáno.</div>';
  if(!g.paid){
   h+=step('Potvrďte, že host zaplatil')+'<div class="cbox"><span class="chint">'+(bk?'Nejdřív se podívejte do banky, jestli peníze opravdu přišly.':'Až host předá peníze, klepněte na tlačítko níže.')+' <b>Teprve vaším klepnutím se platba zapíše.</b></span><span class="point" aria-hidden="true">👇</span><button class="paybtn cta" style="background:'+METHODS[m][1]+'" data-a="doPay" data-p="'+g.id+'"><span class="ck2">✓</span><span class="ct"><b>Potvrď, že peníze přišly nebo že platba proběhla</b><small>Klepnutím zapíšete platbu · '+METHODS[m][0]+'</small></span></button></div>';
  } else h+='<div class="note g" style="font-size:15px">Klikli jste omylem nebo host zaplatí jinak? Vyberte výše jiný způsob platby, nebo platbu vraťte zpět.</div><button class="btn red big" style="width:100%" data-a="undoPay" data-p="'+g.id+'">↩ Vrátit zpět (platba neproběhla)</button>';
@@ -1093,7 +1093,7 @@ function vPay(){
  var body=ents.length?ents.map(entryHtml).join(''):'<div class="note p">Teď není nikdo ubytovaný, takže tu není co účtovat.</div>';
  var shown=S.payments.filter(function(p){var tg0=G(p.gid);if(tg0&&tg0.test)return false;return (p.date===TODAY||(!p.bank&&(p.method==='qr'||p.method==='prevod')))&&(S.payFilter==='all'||p.method===S.payFilter);}).sort(function(a,b){return a.date<b.date?-1:(a.date>b.date?1:0);});
  var nOk=shown.filter(function(p){return p.bank;}).length;
- var filters=[['all','Všechny','#2D4F75'],['hotove','Hotově','#37855A'],['qr','QR (banka)','#3A72AE'],['prevod','Převodem (banka)','#8A6512'],['predem','Předem','#5E6B80']];
+ var filters=[['all','Všechny','#2D4F75'],['hotove','Hotově','#37855A'],['qr','QR (banka)','#3A72AE'],['prevod','Převodem (banka)','#8A6512'],['predem','Fakturou','#5E6B80']];
  var rows=shown.map(function(p){var m=METHODS[p.method];return '<div class="row wrap" style="border-radius:14px;padding:10px 14px;background:'+m[2]+(p.bank?';box-shadow:inset 0 0 0 3px #37855A':'')+'"><b style="flex:1;font-size:18px;min-width:140px">'+esc(dn(p.name))+(p.date!==TODAY?'<small style="display:block;font-size:14px;font-weight:700;color:#566177">zaplaceno '+dmy(p.date)+'</small>':'')+'</b><span class="tag" style="background:'+m[1]+';color:#fff;font-size:15px;padding:5px 14px">'+m[0]+'</span><b style="width:110px;text-align:right;font-size:18px">'+kc(p.sum)+'</b>'+(p.bank?'<button class="btn green" style="min-width:150px" data-a="bankChk" data-p="'+p.id+'" aria-label="Ověřeno, klepnutím vrátíte">✓ Ověřeno</button>':'<button class="btn white" style="min-width:150px;border:3px solid #37855A;color:#2E6B49;background:#fff" data-a="bankChk" data-p="'+p.id+'">☐ Ověřit</button>')+'</div>';}).join('')||'<div class="note p">Dnes zatím nikdo nezaplatil a nic nečeká na ověření.</div>';
  var pfs=filters.filter(function(f){return f[0]===S.payFilter;})[0];
  var paid='<div class="card"><div class="row wrap"><b style="font-size:19px;flex:1">Přijaté platby – kontrola s bankou</b>'+(shown.length?'<span class="tag '+(nOk===shown.length?'ok':'bad')+'" style="font-size:15px">ověřeno '+nOk+' z '+shown.length+'</span>':'')+infoI('bankinfo','Tady jsou dnešní platby a k tomu starší platby přes QR kód nebo převodem, které ještě nejsou ověřené. Až v bance uvidíte, že peníze opravdu přišly a částka sedí, ťukněte u jména na „☐ Ověřit“. Ověřená platba ze seznamu zmizí další den.','#3A72AE')+'</div>'+fold('payf','Filtr plateb',esc(pfs?pfs[1]:'Všechny'),'<div class="row wrap">'+filters.map(function(f){return chip(f[1],'payFilter',f[0],S.payFilter===f[0],f[2]);}).join('')+'</div>',false,'#3A72AE')+rows+'<div class="row" style="justify-content:flex-end;font-weight:900;font-size:18px"><span>Součet ve filtru:</span><span>'+kc(shown.reduce(function(a,p){return a+p.sum;},0))+'</span></div></div>';
@@ -1272,7 +1272,7 @@ function vTrzby(){
  var D=rvData(),P=S.rvP||'month',f=S.rvG||'all',mt=S.rvM||'all';
  var pch=[['day','Den'],['week','Týden'],['month','Měsíc'],['year','Rok'],['custom','Vlastní']];
  var gch=[['all','Všechny skupiny','#3A72AE']].concat(allGroups().map(function(g){return [g[0],g[1],g[2]];}));
- var mch=[['all','Všechny platby','#2D4F75'],['hotove','Hotově','#37855A'],['qr','QR kód','#3A72AE'],['prevod','Převodem','#8A6512'],['predem','Předem','#5E6B80']];
+ var mch=[['all','Všechny platby','#2D4F75'],['hotove','Hotově','#37855A'],['qr','QR kód','#3A72AE'],['prevod','Převodem','#8A6512'],['predem','Fakturou','#5E6B80']];
  var nav=P==='custom'?'<div class="row wrap"><div class="fld" style="width:190px"><label for="rv_f">Od</label><input class="inp" id="rv_f" type="date" data-dpk="1" readonly data-kd="rvF" value="'+esc(S.rvF||'')+'"></div><div class="fld" style="width:190px"><label for="rv_t">Do</label><input class="inp" id="rv_t" type="date" data-dpk="1" readonly data-kd="rvT" value="'+esc(S.rvT||'')+'"></div>'+(D.r?'':'<span class="small b">Vyplňte obě data.</span>')+'</div>':
   '<div class="row calnav"><button class="rb" style="background:#E5EEF8;color:#3A72AE" aria-label="Předchozí" data-a="rvGo" data-p="-1">‹</button><b class="mname">'+esc(rvLabel())+'</b><button class="rb" style="background:#E5EEF8;color:#3A72AE" aria-label="Další" data-a="rvGo" data-p="1">›</button><button class="btn yellow" data-a="rvGo" data-p="0">Dnes</button></div>';
  var T=D.tot,n=D.rows.length,base=T.rates[12].base+T.rates[21].base,vat=T.rates[12].vat+T.rates[21].vat;
@@ -2353,7 +2353,7 @@ A.mailSend=function(){
 };
 A.eetPay=function(p){
  var g=G(p),m=curMethod(g);
- if(m==='prevod'||m==='predem'){toast('Platba převodem nebo předem se do EET neeviduje.');return;}
+ if(m==='prevod'||m==='predem'){toast('Platba převodem nebo fakturou se do EET neeviduje.');return;}
  var r=S.payments.filter(function(x){return x.gid===p;})[0];
  if(!r){toast('Nejdřív zapište platbu („Platba proběhla“).');return;}
  r.eet='ok';r.err='';toast('Zaznamenáno jako odesláno. Skutečné napojení na EET zatím není – doplníme do 1. 1. 2027.');
