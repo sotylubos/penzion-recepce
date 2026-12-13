@@ -693,6 +693,14 @@ function curStay(k){
  var p=S.stayPick[k];var f=l.filter(function(s){return s.id===p;})[0];if(f)return f;
  var up=l.filter(function(s){return s.to>=TODAY;});return up.length?up[0]:l[l.length-1];
 }
+/* řazení podle příjezdu: nejdřív probíhající a budoucí (nejbližší nahoře), pak proběhlé (nejnovější nahoře), nakonec bez termínu */
+function cmpArrival(a,b){
+ var x=!a?2:(a.to>=TODAY?0:1),y=!b?2:(b.to>=TODAY?0:1);
+ if(x!==y)return x-y;if(x===2||a.from===b.from)return 0;
+ return (a.from<b.from?-1:1)*(x===1?-1:1);
+}
+/* skupiny podle nejbližšího skutečného termínu (ne podle toho, který je zrovna rozkliknutý) */
+function groupsByArrival(){return S.groupDefs.slice().sort(function(a,b){return cmpArrival(homeStay(a.key),homeStay(b.key))||a.name.localeCompare(b.name,'cs');});}
 function stayOfGuest(g){return S.stays.filter(function(s){return s.guestId===g.id;})[0];}
 /* host skupiny patří vždy k jednomu termínu (g.sid); starší záznamy bez sid patří k výchozímu termínu skupiny */
 function stayById(id){return S.stays.filter(function(s){return s.id===id;})[0]||null;}
@@ -982,7 +990,7 @@ function vKal(){
   var ready=S.calKind==='indiv'||(S.calKind==='group'&&S.calGrp);
   form='<div class="panel" id="calform" style="background:#E3F2E9"><div class="row wrap"><b style="font-size:17px;font-weight:900">Kdo přijíždí:</b>'+chip('Skupina','calKind','group',S.calKind==='group','#37855A')+chip('Jednotlivec','calKind','indiv',S.calKind==='indiv','#37855A')+'</div>';
   if(S.calKind==='group'){
-   form+='<div class="row wrap"><b style="font-size:17px;font-weight:900">Vyberte skupinu:</b>'+S.groupDefs.map(function(d){return chip(esc(d.name),'calGrp',d.key,S.calGrp===d.key,d.color);}).join('')+'</div>';
+   form+='<div class="row wrap"><b style="font-size:17px;font-weight:900">Vyberte skupinu:</b>'+groupsByArrival().map(function(d){return chip(esc(d.name),'calGrp',d.key,S.calGrp===d.key,d.color);}).join('')+'</div>';
    if(S.calGrp)form+='<div style="font-size:16px;font-weight:700;color:#2E6B49">Hosté se zkopírují z posledního termínu ('+(function(){var l=staysOf(S.calGrp),p=l.length?l[l.length-1]:null;var n=p?membersOf(p).length:S.guests.filter(function(x){return x.grp===S.calGrp;}).length;return n+' '+pl(n,'host','hosté','hostů');})()+') jako samostatný seznam. Kdo nepřijede, označíte ve Skupinách jen u nového termínu, starší termíny se nezmění.</div>';
   }
   if(ready){
@@ -1005,7 +1013,7 @@ function guestRow(g){
  return '<div class="gcard"><div class="grow"><button class="gtoggle" data-a="grpGuest" data-p="'+g.id+'"><span class="av" style="background:'+grpColor(g.grp)+'">'+esc(initials(g.name))+'</span><span class="gtxt"><b>'+esc(dn(g.name))+'</b></span>'+(!g.here?'<span class="tag g">nepřijede</span>':'')+'<span class="pm">›</span></button></div></div>';
 }
 function groupListHtml(){
- var cards=S.groupDefs.map(function(d){var cs=curStay(d.key),n=groupMembers(d.key,cs).length;
+ var cards=groupsByArrival().map(function(d){var cs=homeStay(d.key),n=groupMembers(d.key,cs).length;
   return '<div class="acc"><button class="hd" style="background:'+d.color+';color:#fff" data-a="pickGroup" data-p="'+d.key+'"><span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:22px">'+esc(d.name)+(d.test?' <span class="tag y">zkušební</span>':'')+'</b><span style="font-size:15px;font-weight:700">'+(cs?rangeTxt(cs.from,cs.to):'zatím bez termínu')+'</span></span><span class="tag" style="background:rgba(255,255,255,.25);color:#fff;font-size:15px">'+n+' '+pl(n,'host','hosté','hostů')+'</span><span class="pm" style="color:#fff">›</span></button></div>';}).join('');
  return '<div class="col">'+cards+'<button style="min-height:56px;border:3px dashed #3A72AE;background:#fff;color:#3A72AE;border-radius:20px;font-weight:900;font-size:19px" data-a="newGroupToggle">+ Nová skupina</button>'+
   (S.newGroupOpen?'<div class="card" style="padding:14px;box-shadow:0 5px 0 #D3E1F0">'+fi('ngName','Název skupiny','např. Jóga Brno')+'<div class="row wrap">'+chip('🧪 Zkušební skupina','tstTog','ngTest',!!S.form.ngTest,'#B7791F')+infoI('tsti_g','Zkušební skupina slouží k vyzkoušení appky. Všichni její hosté jsou zkušební: nezapočítají se do tržeb, čísel dokladů, EET, knihy hostů ani Ubyportu. Celou skupinu pak smažete na její stránce.','#B7791F')+'</div><button class="btn big" data-a="newGroup">Založit</button></div>':'')+'</div>';
@@ -1036,6 +1044,7 @@ function vGroups(isIndiv){
  }
  var foc=isIndiv&&S.indivFocus?G(S.indivFocus):null;
  var st0=isIndiv?null:curStay(key),allM=guestsSorted(isIndiv?S.guests.filter(function(x){return x.grp==='indiv';}):groupMembers(key,st0)),members=foc?[foc]:allM;
+ if(isIndiv&&!foc)members=allM.slice().sort(function(a,b){return cmpArrival(stayOfGuest(a),stayOfGuest(b));});
  if(!isIndiv){var gq=(S.query||'').toLowerCase();members=allM.filter(function(x){return (!gq||(x.name+' '+x.email).toLowerCase().indexOf(gq)>=0)&&(S.grpF==='all'||(S.grpF==='here'?x.here:!x.here));});}
  var st=isIndiv?null:curStay(key);
  var left='';
