@@ -1784,9 +1784,9 @@ document.addEventListener('keydown',function(e){
 },true);
 
 /* ---------- úprava a zrušení rezervace v kalendáři ---------- */
-function stayEdit(sel){return stayEdit0(sel)+roomPanel(sel);}
+function stayEdit(sel){return stayEdit0(sel)+(S.conv===sel.id&&sel.grp==='indiv'?convPanel(sel):'')+roomPanel(sel);}
 function stayEdit0(sel){
- return '<div class="row wrap" style="align-items:flex-end;gap:12px"><div class="fld"><label for="sd_f">Příjezd</label><input type="date" class="inp" id="sd_f" data-dpk="1" readonly data-sdt="'+sel.id+'|from" value="'+sel.from+'"></div><div class="fld"><label for="sd_t">Odjezd</label><input type="date" class="inp" id="sd_t" data-dpk="1" readonly data-sdt="'+sel.id+'|to" value="'+sel.to+'"></div><span class="sp"></span>'+(S.delArm===sel.id?'<button class="btn red" data-a="delStay" data-p="'+sel.id+'">'+(sel.grp==='indiv'?'Ano, zrušit':'Ano, zrušit i se seznamem hostů tohoto termínu')+'</button><button class="btn yellow" data-a="disarmQ" data-p="">Zrušit</button>':'<button class="btn red" data-a="delStay" data-p="'+sel.id+'">'+(sel.grp==='indiv'?'Zrušit rezervaci a smazat hosta':'Zrušit rezervaci')+'</button>')+'</div>';
+ return '<div class="row wrap" style="align-items:flex-end;gap:12px"><div class="fld"><label for="sd_f">Příjezd</label><input type="date" class="inp" id="sd_f" data-dpk="1" readonly data-sdt="'+sel.id+'|from" value="'+sel.from+'"></div><div class="fld"><label for="sd_t">Odjezd</label><input type="date" class="inp" id="sd_t" data-dpk="1" readonly data-sdt="'+sel.id+'|to" value="'+sel.to+'"></div><span class="sp"></span>'+(sel.grp==='indiv'?'<button class="btn blue" data-a="convOpen" data-p="'+sel.id+'">👥 Udělat skupinu</button>':'<button class="btn blue" data-a="convIndiv" data-p="'+sel.id+'">👤 Změnit na jednotlivce</button>')+(S.delArm===sel.id?'<button class="btn red" data-a="delStay" data-p="'+sel.id+'">'+(sel.grp==='indiv'?'Ano, zrušit':'Ano, zrušit i se seznamem hostů tohoto termínu')+'</button><button class="btn yellow" data-a="disarmQ" data-p="">Zrušit</button>':'<button class="btn red" data-a="delStay" data-p="'+sel.id+'">'+(sel.grp==='indiv'?'Zrušit rezervaci a smazat hosta':'Zrušit rezervaci')+'</button>')+'</div>';
 }
 function rescale(x,on,nn){if(!x||x.paid||on===nn)return;x.bill.ub=x.only?0:nn;x.bill.pp=x.only?0:(x.persons+xrOf(x))*nn;x.bill.ux=x.only?0:xrOf(x)*nn;['sn','ob','ve','pes','di','st'].forEach(function(k){x.bill[k]=Math.round((x.bill[k]||0)*nn/on);});syncPay(x);}
 function dropGuest(id){
@@ -1796,6 +1796,88 @@ function dropGuest(id){
  delete S.mailed[id];delete S.payM[id];delete S.open['g:'+id];delete S.open['pu:'+id];
  if(S.payGuest===id)S.payGuest='';if(S.payOpen===id)S.payOpen=null;if(S.grpGuest===id)S.grpGuest=null;if(S.indivFocus===id)S.indivFocus=null;
 }
+/* ---------- převod rezervace: jednotlivec ↔ skupina ---------- */
+function mkGroup(n,tst){
+ var cols=['#E0357A','#1D6FE0','#B7791F','#7B3FA0','#6C3CE9','#00857F'],k='x'+uid();
+ if(tst&&n.indexOf('🧪')<0)n='🧪 '+n;
+ var d=tst?{key:k,name:n,color:'#8A8F99',test:true}:{key:k,name:n,color:cols[S.groupDefs.length%cols.length]};
+ S.groupDefs.push(d);
+ if(!tst)S.priceLists.forEach(function(l){if(l.groups.indexOf('indiv')<0&&l.groups.length&&l.groups.indexOf(k)<0&&!l.from)l.groups.push(k);});
+ return d;
+}
+/* zaplacenému hostovi se ceny zamknou, aby převod (jiný ceník) nezměnil zaplacenou částku */
+function lockPrice(g){if(!g.paid)return;if(g.price0===undefined)g.price0=g.price?JSON.parse(JSON.stringify(g.price)):null;var p={};Object.keys(PL).forEach(function(k){p[k]=pr(g,k);});g.price=p;}
+/* kolik by host stál v jiné skupině (jen náhled, nic nemění) */
+function totalAs(g,key,from,to){
+ var og=S.groupDefs,op=S.priceLists,ost=S.stays,gg=g.grp,gs=g.sid;
+ if(!key){S.groupDefs=og.slice();S.priceLists=JSON.parse(JSON.stringify(op));key=mkGroup('náhled',!!g.test).key;}
+ g.grp=key;
+ if(key!=='indiv'){g.sid='_nahled';S.stays=ost.concat([{id:'_nahled',grp:key,from:from,to:to}]);}
+ else{delete g.sid;S.stays=ost.concat([{id:'_nahled',grp:'indiv',guestId:g.id,from:from,to:to}]).filter(function(s){return s.guestId!==g.id||s.id==='_nahled';});}
+ var t=total(g);
+ g.grp=gg;if(gs===undefined)delete g.sid;else g.sid=gs;
+ S.groupDefs=og;S.priceLists=op;S.stays=ost;
+ return t;
+}
+function convPanel(sel){
+ var g=G(sel.guestId),list=S.groupDefs.filter(function(d){return !d.test||g.test;}),pick=S.convTo||'new';
+ return '<div class="panel" style="background:#fff"><div class="row wrap"><b style="font-size:17px;font-weight:900">Do jaké skupiny:</b>'+chip('＋ Nová skupina','convPick','new',pick==='new','#3A72AE')+list.map(function(d){return chip(esc(d.name),'convPick',d.key,pick===d.key,d.color);}).join('')+
+  infoI('convinfo','Host se stane prvním člověkem ve skupině. Termín, pokoje, účet i platba mu zůstanou. Další hosty přidáte přes „Otevřít skupinu“. Když už má vybraná skupina termín, do kterého se pobyt vejde, host se přidá do něj.','#3A72AE')+'</div>'+
+  (pick==='new'?fi('convName','Název nové skupiny','např. Jóga Brno'):'')+
+  '<div class="row wrap"><button class="btn green big" data-a="convGroup" data-p="'+sel.id+'">Udělat skupinu</button><button class="btn yellow big" data-a="convOpen" data-p="">Zrušit</button></div></div>';
+}
+A.convOpen=function(p){S.conv=p&&S.conv!==p?p:null;S.convTo='new';S.form.convName='';};
+A.convPick=function(p){S.convTo=p;};
+A.convGroup=function(p){
+ var s=stayById(p);if(!s||s.grp!=='indiv')return;var g=G(s.guestId);if(!g)return;
+ var key=(S.convTo&&S.convTo!=='new')?S.convTo:'',n=(S.form.convName||'').trim();
+ if(!key&&!n){toast('Napište název nové skupiny.');return;}
+ var join=key?staysOf(key).filter(function(t){return t.from<=s.from&&s.to<=t.to;})[0]:null;
+ if(join&&membersOf(join).some(function(x){return nk(x.name)===nk(g.name);})){toast('„'+dn(g.name)+'“ už v tomto termínu skupiny je.');return;}
+ var t0=total(g),t1=g.paid?t0:totalAs(g,key,join?join.from:s.from,join?join.to:s.to);
+ var txt='Udělat z rezervace „'+dn(g.name)+'“ skupinu „'+(key?grpName(key):n)+'“?'+(join?' Přidá se do termínu '+rangeTxt(join.from,join.to).replace(/\.$/,'')+'.':'')+(t0!==t1?' Podle ceníku skupiny se cena změní z '+kc(t0)+' na '+kc(t1)+'.':'');
+ ask(txt,'Ano, udělat skupinu',function(){
+  var st=stayById(p),x=st&&G(st.guestId);if(!x){toast('Rezervace se mezitím změnila.');return;}
+  lockPrice(x);
+  var k=key;if(!k){var nd=mkGroup(n,!!x.test);nd.conv=true;k=nd.key;}pinGuests(k);
+  var j=join?stayById(join.id):null,sid;
+  if(j){sid=j.id;if(st.from!==j.from)x.arr=st.from;if(st.to!==j.to)x.dep=st.to;
+   j.rooms=(j.rooms||[]).concat((st.rooms||[]).filter(function(r){return (j.rooms||[]).indexOf(r)<0;}));
+   S.stays=S.stays.filter(function(q){return q.id!==st.id;});}
+  else{sid=st.id;delete st.guestId;st.grp=k;st.menuSet='blank';st.dish={};st.published=false;}
+  x.grp=k;x.sid=sid;if(x.note==='Nová rezervace.')x.note='';
+  S.stayPick[k]=sid;S.calSel=sid;S.conv=null;S.indivFocus=null;S.open.sted=false;syncPay(x);
+  toast('Hotovo, z rezervace je skupina „'+grpName(k)+'“.');
+ });
+};
+A.convIndiv=function(p){
+ var s=stayById(p);if(!s||s.grp==='indiv')return;pinGuests(s.grp);
+ var all=membersOf(s),ms=all.filter(function(x){return x.here;}),rest=all.length-ms.length;
+ if(!ms.length){toast('V tomto termínu není žádný host. Nejdřív ho přidejte přes „Otevřít skupinu“.');return;}
+ if(typeof CK!=='undefined'&&(CK.subs||[]).some(function(u){var l=ckLink(u.link_id);return l&&l.kind!=='guest'&&l.sid===s.id;})){toast('Nejdřív zkontrolujte vyplněné check-iny této skupiny (menu Check-in).');return;}
+ var gd=grpDef(s.grp),gone=!!(gd&&gd.conv&&!rest&&staysOf(s.grp).length===1&&S.guests.filter(function(x){return x.grp===s.grp;}).length===ms.length);
+ var t0=0,t1=0;ms.forEach(function(x){var d=guestDates(x),a=total(x);t0+=a;t1+=x.paid?a:totalAs(x,'indiv',d.from,d.to);});
+ var txt=(ms.length===1?'Udělat z termínu skupiny „'+grpName(s.grp)+'“ rezervaci jednotlivce „'+dn(ms[0].name)+'“?':'Ze skupiny „'+grpName(s.grp)+'“ '+(ms.length<5?'vzniknou '+ms.length+' samostatné rezervace':'vznikne '+ms.length+' samostatných rezervací')+' jednotlivců (každý host svou).')+(gone?' Prázdná skupina pak zmizí ze seznamu.':'')+
+  (ms.length>1&&(s.rooms||[]).length?' Pokoje pak vyberete každému zvlášť.':'')+(rest?' Hosté označení „Nepřijede“ ('+rest+') zůstanou ve skupině.':'')+(t0!==t1?' Podle ceníku jednotlivců se cena změní z '+kc(t0)+' na '+kc(t1)+'.':'');
+ ask(txt,ms.length===1?'Ano, změnit na jednotlivce':'Ano, rozdělit na jednotlivce',function(){
+  var st=stayById(p);if(!st)return;var k=st.grp,now=membersOf(st).filter(function(x){return x.here;});if(!now.length)return;
+  var ids=[];
+  now.forEach(function(x){
+   var d=guestDates(x),from=d.from,to=d.to,id='s'+uid();
+   lockPrice(x);x.grp='indiv';delete x.sid;delete x.arr;delete x.dep;
+   S.stays.push({id:id,grp:'indiv',guestId:x.id,from:from,to:to,rooms:now.length===1?(st.rooms||[]).slice():[]});
+   ids.push(id);syncPay(x);
+  });
+  if(membersOf(st).length)st.rooms=[];
+  else{
+   S.stays=S.stays.filter(function(q){return q.id!==st.id;});
+   if(typeof CK!=='undefined')(CK.links||[]).forEach(function(l){if(l.kind!=='guest'&&l.sid===st.id&&!l.revoked)SB.from('pz_checkin_links').update({revoked:true}).eq('id',l.id).then(function(r){if(!r.error)l.revoked=true;});});
+  }
+  if(gone&&!staysOf(k).length&&!S.guests.some(function(x){return x.grp===k;})){S.groupDefs=S.groupDefs.filter(function(q){return q.key!==k;});S.priceLists.forEach(function(l){l.groups=l.groups.filter(function(q){return q!==k;});});if(S.grp===k){S.grp=S.groupDefs.length?S.groupDefs[0].key:'';S.grpOpen=false;}}
+  delete S.stayPick[k];S.calSel=ids.length===1?ids[0]:null;S.open.sted=false;
+  toast(ids.length===1?'Hotovo, je z toho rezervace jednotlivce.':'Hotovo, rezervace jednotlivců: '+ids.length+'.');
+ });
+};
 function arm(k,t){if(S.delArm!==k){S.delArm=k;toast(t);return true;}S.delArm=null;return false;}
 /* velké potvrzovací okno před smazáním nebo zrušením */
 var ASK=null;
@@ -2089,7 +2171,7 @@ A.trzbyX=function(p){doTrzbyExport(p);};
 A.calGo=function(p){
  if(S.calView==='week'||S.calView==='day'){var st=S.calView==='week'?7:1;S.calD=p==='0'?TODAY:addDays(S.calD||TODAY,Number(p)*st);return;}
  S.calOff=p==='0'?0:S.calOff+Number(p);};
-A.selStay=function(p){S.open.sted=false;S.calSel=(S.calSel===p||!p)?null:p;if(S.calSel&&mob())S.scrollToId='caldet';};
+A.selStay=function(p){S.open.sted=false;S.conv=null;S.calSel=(S.calSel===p||!p)?null:p;if(S.calSel&&mob())S.scrollToId='caldet';};
 A.calNew=function(){S.calNewOpen=!S.calNewOpen;S.calMsg='';S.calKind=null;S.calGrp=null;if(S.calNewOpen)calClearPrefill();};
 A.calKind=function(p){S.calKind=p;S.calGrp=null;S.calMsg='';};
 A.calGrp=function(p){S.calGrp=p;};
@@ -2146,9 +2228,7 @@ A.pickStay=function(p){var a=p.split('|');S.stayPick[a[0]]=a[1];S.menuMsg='';};
 A.newGroupToggle=function(){S.newGroupOpen=!S.newGroupOpen;};
 A.newGroup=function(){
  var n=(S.form.ngName||'').trim();if(!n){toast('Napište název skupiny.');return;}
- var cols=['#E0357A','#1D6FE0','#B7791F','#7B3FA0','#6C3CE9','#00857F'],k='x'+uid();
- var tst=!!S.form.ngTest;if(tst&&n.indexOf('🧪')<0)n='🧪 '+n;S.groupDefs.push(tst?{key:k,name:n,color:'#8A8F99',test:true}:{key:k,name:n,color:cols[S.groupDefs.length%cols.length]});S.form.ngTest=false;
- if(!tst)S.priceLists.forEach(function(l){if(l.groups.indexOf('indiv')<0&&l.groups.length&&l.groups.indexOf(k)<0&&!l.from)l.groups.push(k);});
+ var d=mkGroup(n,!!S.form.ngTest),k=d.key;n=d.name;S.form.ngTest=false;
  S.grp=k;S.grpOpen=true;S.grpGuest=null;S.newGroupOpen=false;S.form.ngName='';toast('Skupina „'+n+'“ založena. Termín jí zadejte v Kalendáři.');
 };
 A.importToggle=function(){S.importOpen=!S.importOpen;};
@@ -2402,7 +2482,7 @@ A.doPay=function(p){
  toast('Platba zapsána. Klikli jste omylem? Je tu tlačítko „Vrátit zpět“.');
  celebrate(kc(total(g)));
 };
-A.undoPay=function(p){var g=G(p);ask('Vrátit platbu hosta „'+dn(g.name)+'“ zpět? Platba se smaže a host bude zase nezaplacený.','Ano, vrátit platbu',function(){S.payments=S.payments.filter(function(x){return x.gid!==g.id;});g.paid=null;toast('Platba vrácena zpět, host je zase nezaplacený.');});};
+A.undoPay=function(p){var g=G(p);ask('Vrátit platbu hosta „'+dn(g.name)+'“ zpět? Platba se smaže a host bude zase nezaplacený.','Ano, vrátit platbu',function(){S.payments=S.payments.filter(function(x){return x.gid!==g.id;});g.paid=null;if(g.price0!==undefined){if(g.price0)g.price=g.price0;else delete g.price;delete g.price0;}toast('Platba vrácena zpět, host je zase nezaplacený.');});};
 A.doMail=function(p){
  var g=G(p);if(!g)return;
  if(!g.paid){toast('Nejdřív zapište platbu, potvrzení se posílá až po zaplacení.');return;}
