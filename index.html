@@ -1345,6 +1345,35 @@ function docsBlock(){
     '<div class="row wrap">'+(d.storno&&!d.sends.some(function(x){return x.html;})?'':'<button class="btn blue" data-a="docView" data-p="'+esc(d.key)+'">Zobrazit</button>')+(d.storno?'':(d.docno?'<button class="btn red" data-a="docStorno" data-p="'+esc(d.key)+'">Stornovat</button>':''))+'</div></div>';}).join(''):'<div class="note p">V tomto období appka žádný doklad ani potvrzení neposlala.</div>');
  return fold('docs','🧾 Vydané doklady a odeslané e-maily',nd+' '+pl(nd,'doklad','doklady','dokladů')+(ns?' · stornováno '+ns:'')+' · '+L.length+' celkem',body,false,'#3A72AE');
 }
+/* předpokládané tržby: nezaplacené účty pobytů, které v období končí (platí se na konci pobytu) */
+function rvExpect(){
+ var r=rvRange(),f=S.rvG||'all',o={rows:[],total:0,wait:0,late:0,lateN:0,bk:0,empty:0},by={};
+ if(!r)return o;
+ S.guests.forEach(function(g){
+  if(g.test||g.here===false||(f!=='all'&&g.grp!==f))return;
+  var s=stayOf(g);if(!s)return;var d=guestDates(g);if(d.to<r[0]||d.to>r[1])return;
+  if(g.paid||payRecs(g).some(function(p){return p.method!=='booking';}))return;
+  if(d.to<TODAY&&!stayed(g))return;
+  if(bkLines(g).length)o.bk++;
+  var sum=total(g);if(sum<=0)return;
+  var k=s.id,x=by[k];if(!x){x=by[k]={name:stayName(s),from:s.from,to:s.to,n:0,sum:0,late:d.to<TODAY};o.rows.push(x);}
+  x.n++;x.sum+=sum;o.total+=sum;
+  if(d.to<TODAY){o.late+=sum;o.lateN++;}else o.wait+=sum;
+ });
+ S.stays.forEach(function(s){if(s.grp!=='indiv'&&(f==='all'||s.grp===f)&&s.to>=r[0]&&s.to<=r[1]&&s.to>=TODAY&&!membersOf(s).length&&!(grpDef(s.grp)&&grpDef(s.grp).test))o.empty++;});
+ o.rows.sort(function(a,b){return a.from<b.from?-1:(a.from>b.from?1:a.name.localeCompare(b.name,'cs'));});
+ return o;
+}
+function expectBlock(got){
+ var E=rvExpect();if(!rvRange()||(!E.total&&!E.empty&&!E.bk))return '';
+ var body=infoI('rvei','Odhad z účtů, které ještě nejsou zaplacené, u pobytů s odjezdem ve vybraném období. Počítá se jen to, co je teď v účtu: u budoucích pobytů bývá hlavně ubytování a místní poplatek, jídlo přibude, až ho zapíšete. Hosté označení „Nepřijel“ se nepočítají. Skutečné tržby se berou podle data platby.','#8A6512')+
+  '<div class="row wrap" style="background:#FFF1CF;border-radius:14px;padding:8px 14px"><b style="flex:1;font-size:17px">Přijato + čeká celkem</b><b style="font-size:20px">'+kc(got+E.total)+'</b></div>'+
+  E.rows.map(function(x){return '<div class="row wrap" style="background:'+(x.late?'#FBE4E4':'#F2F6FB')+';border-radius:14px;padding:8px 14px"><span style="flex:1;min-width:170px;display:flex;flex-direction:column"><b style="font-size:17px">'+esc(dn(x.name))+'</b><span class="small">'+rangeTxt(x.from,x.to)+' · '+x.n+' '+pl(x.n,'host','hosté','hostů')+(x.late?' · ⚠ po odjezdu, nezaplaceno':'')+'</span></span><b style="font-size:18px">'+kc(x.sum)+'</b></div>';}).join('')+
+  (E.empty?'<span class="small b">⚠ '+E.empty+' '+pl(E.empty,'termín skupiny nemá','termíny skupin nemají','termínů skupin nemá')+' seznam hostů, v odhadu chybí.</span>':'')+
+  (E.bk?'<span class="small b">U '+E.bk+' '+pl(E.bk,'hosta','hostů','hostů')+' platí část Booking, ta v odhadu není.</span>':'');
+ var sub=(E.wait?'čeká '+kc(E.wait):'')+(E.late?(E.wait?' · ':'')+'po odjezdu nezaplaceno '+kc(E.late):'')||'zatím nelze spočítat';
+ return fold('rve','🔮 Předpokládané tržby',sub,body,false,'#8A6512');
+}
 function vTrzby(){
  var D=rvData(),P=S.rvP||'month',f=S.rvG||'all',mt=S.rvM||'all';
  var pch=[['day','Den'],['week','Týden'],['month','Měsíc'],['year','Rok'],['custom','Vlastní']];
@@ -1366,6 +1395,7 @@ function vTrzby(){
  return '<div class="col"><div class="card"><div class="row wrap"><span class="small b">Období:</span>'+pch.map(function(c){return chip(c[1],'rvP',c[0],P===c[0],'#2D4F75');}).join('')+'</div>'+nav+
   fold('rvf','Filtry','skupina a způsob platby',  '<div class="row wrap"><span class="small b">Skupina:</span>'+gch.map(function(c){return chip(esc(c[1]),'rvG',c[0],f===c[0],c[2]);}).join('')+'</div><div class="row wrap"><span class="small b">Platba:</span>'+mch.map(function(c){return chip(c[1],'rvM',c[0],mt===c[0],c[2]);}).join('')+'</div>',false,'#3A72AE')+'</div>'+
   '<div class="card" style="background:#37855A;color:#fff"><span style="font-size:16px;font-weight:800">Tržby celkem · '+esc(rvLabel())+'</span><b style="font-size:38px;font-weight:900">'+kc(T.total)+'</b><span style="font-size:16px;font-weight:800">'+n+' '+pl(n,'platba','platby','plateb')+' · základ '+kc(base)+' · DPH '+kc(vat)+' · místní poplatek '+kc(T.exempt)+'</span></div>'+
+  (mt==='all'?expectBlock(T.total):'')+
   (n?'<div class="card">'+vatTab+'</div>'+fold('rvi','Rozpis podle položek',D.items.length+' '+pl(D.items.length,'položka','položky','položek'),itTab,false,'#2D4F75')+fold('rvm','Podle způsobu platby','',mtTab,false,'#3A72AE')+fold('rvl','Jednotlivé platby',n+'',list,false,'#3A72AE')+'<div class="card">'+ex+'<span class="small">Sazby DPH: ubytování (i extra pokoj), jídlo a pes 12 %, káva 21 % (od 1. 1. 2027 12 %), ostatní položky 21 %; místní poplatek je mimo DPH. Ceny jsou s DPH, základ a daň se dopočítají. Tržby se berou podle data přijetí platby.</span></div>':'<div class="note p" style="text-align:center">V tomto období a výběru není žádná platba.</div>')+docsBlock()+'</div>';
 }
 function rvExport(){
