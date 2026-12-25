@@ -90,6 +90,9 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .gdet{padding:0 14px 14px 62px;display:flex;flex-direction:column;gap:10px}
 .hd{background:#fff;display:flex;align-items:center;gap:12px;min-height:56px;width:100%;padding:14px 18px;text-align:left;color:#243047;font-size:19px;font-weight:900}
 .acc{background:#fff;border-radius:22px;box-shadow:0 5px 0 #F0DFC0;overflow:hidden}
+.plnm{flex:1;display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.pltags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:60%}
+@media (max-width:700px){.acc .hd.plhd{flex-wrap:wrap;row-gap:8px}.plhd .plnm{flex:1 1 0}.plhd .pm{order:1}.plhd .pltags{order:2;flex:0 0 100%;max-width:100%;justify-content:flex-start}}
 .dish{display:flex;align-items:center;gap:12px;background:#FFF6E5;border-radius:16px;padding:8px 12px}
 .dish .nm{flex:1;font-weight:800;font-size:15px;line-height:1.3}
 .mt{font-weight:800;font-size:12px;padding:5px 10px;border-radius:999px;min-width:60px;text-align:center}
@@ -1278,7 +1281,7 @@ function vPrice(){
    '<div class="row wrap"><b style="font-size:17px">Platí pro skupiny:</b>'+allGroups().map(function(g){return chip(esc(g[1]),'plGroup',l.id+'|'+g[0],l.groups.indexOf(g[0])>=0,g[2]);}).join('')+'</div>'+
    '<div class="fg">'+rws.map(function(r){return '<div class="fld"><label for="pp_'+l.id+'_'+r[0]+'">'+r[1]+' <span style="font-weight:700">('+r[2]+')</span></label><input class="inp w" style="font-weight:900" id="pp_'+l.id+'_'+r[0]+'" inputmode="numeric" data-plp="'+l.id+'|'+r[0]+'" value="'+(l.p[r[0]]||0)+'"></div>';}).join('')+'</div>'+
    '<div class="row"><button class="btn red" data-a="plDel" data-p="'+l.id+'">Smazat ceník</button></div></div>';
-  return '<div class="acc"><button class="hd" style="background:#2D4F75;color:#fff" '+tg(k,false)+'><span style="flex:1;display:flex;flex-direction:column;min-width:0"><b style="font-size:22px" data-plname="'+l.id+'">'+esc(l.name)+'</b><span style="font-size:15px;font-weight:700" data-pldates="'+l.id+'">'+plDates(l)+'</span></span>'+tags+'<span class="pm" style="color:#fff">'+(o?'–':'+')+'</span></button>'+det+'</div>';
+  return '<div class="acc"><button class="hd plhd" style="background:#2D4F75;color:#fff" '+tg(k,false)+'><span class="plnm"><b style="font-size:22px" data-plname="'+l.id+'">'+esc(l.name)+'</b><span style="font-size:15px;font-weight:700" data-pldates="'+l.id+'">'+plDates(l)+'</span></span><span class="pltags">'+tags+'</span><span class="pm" style="color:#fff">'+(o?'–':'+')+'</span></button>'+det+'</div>';
  }).join('')+bankCard()+bizCard()+accountCard();
  return '<div class="col"><div class="row wrap"><div style="flex:1;min-width:200px">'+infoI('plinfo','Tady si nastavíte ceny. Každý ceník má své období a platí pro vybrané skupiny. U individuálů se cena ubytování liší podle toho, jestli je v pokoji jeden host, nebo dva a více; skupiny mají jednu cenu za osobu a noc. Skupina bez vlastního ceníku použije první ceník v seznamu.','#2D4F75')+'</div><button class="btn green big" data-a="plNew">+ Nový ceník</button></div>'+cards+'</div>';
 }
