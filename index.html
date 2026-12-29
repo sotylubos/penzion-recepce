@@ -133,6 +133,9 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 .rx{background:#F8E3E1;color:#BC4B47;font-size:22px}
 .inp.xn{flex:1;min-width:150px;width:auto}
 .line.xl{background:#E5EEF8}
+.xt{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:16px}
+.xt.un{background:#FFF1CF;border-radius:12px;padding:8px 10px}
+.xt .pill{box-shadow:0 0 0 2px #B5CBE4}
 .paybtn{min-height:58px;border-radius:16px;font-weight:900;font-size:18px;color:#fff;width:100%}
 .seg{display:inline-flex;border-radius:999px;overflow:hidden;box-shadow:0 0 0 2px #B5CBE4;background:#fff}
 .seg button{min-height:46px;padding:0 22px;font-weight:800;font-size:15px;background:#fff;color:#566177}
@@ -193,6 +196,9 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
 @container (max-width:760px){
  .line{grid-template-columns:auto auto minmax(0,1fr) auto}
  .line>.ln,.line>.xn{grid-column:1/-1}
+ .line.xl{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"xn xn rx" "pc qty ls" "xt xt xt"}
+ .line.xl>.xn{grid-area:xn}.line.xl>.pw.pc{grid-area:pc}.line.xl>.pw:not(.pc){grid-area:qty}.line.xl>.ls{grid-area:ls;white-space:nowrap}.line.xl>.rx{grid-area:rx;justify-self:end}.line.xl>.xt{grid-area:xt}
+ .xt>b{flex-basis:100%}
 }
 .ck{width:46px;height:46px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 3px #B5CBE4;flex:none;font-size:28px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center}
 .ck.on{background:#3A72AE;box-shadow:none}
@@ -376,8 +382,8 @@ textarea.inp{padding:10px 12px;min-height:80px;resize:vertical}
  .bill .line:not(.xl)>.pw:not(.pc){grid-area:qty;justify-self:end}
  .bill .line:not(.xl)>.ls{grid-area:ls;font-size:20px;font-weight:900;text-align:right;width:auto}
  .bill .line:not(.xl)>span:last-child:empty{display:none}
- .bill .line.xl{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"xn xn" "pc qty" "ls rx";gap:8px 10px;background:#E5EEF8;border-radius:14px;padding:10px 12px;align-items:center}
- .bill .line.xl>.xn{grid-area:xn;grid-column:auto}.bill .line.xl>.pw.pc{grid-area:pc;width:auto}.bill .line.xl>.pw:not(.pc){grid-area:qty;justify-self:end}.bill .line.xl>.ls{grid-area:ls;text-align:left;font-size:20px;font-weight:900;width:auto}.bill .line.xl>.rx{grid-area:rx}
+ .bill .line.xl{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"xn xn" "pc qty" "xt xt" "ls rx";gap:8px 10px;background:#E5EEF8;border-radius:14px;padding:10px 12px;align-items:center}
+ .bill .line.xl>.xn{grid-area:xn}.bill .line.xl>.pw.pc{grid-area:pc;width:auto}.bill .line.xl>.pw:not(.pc){grid-area:qty;justify-self:end}.bill .line.xl>.ls{grid-area:ls;text-align:left;font-size:20px;font-weight:900;width:auto}.bill .line.xl>.rx{grid-area:rx}.bill .line.xl>.xt{grid-area:xt}.xt>b{flex-basis:100%}.xt .pill{padding:0 12px}
  .line .pw.pc .small{white-space:normal;font-size:13px;line-height:1.1}
  .rs.off{display:none}
  .rb{width:46px;height:46px;font-size:26px}
@@ -790,10 +796,16 @@ var BKDEF=['ub','ux','di','st'];
 function bkCovers(g,k){return (g.bkKeys||BKDEF).indexOf(k)>=0;}
 /* položka, kterou platí Booking: hostovi se počítá za 0 Kč, částku v Kč známe až z platby od Bookingu */
 function isBkLine(g,k){return !!g.booking&&bkCovers(g,k);}
+/* druh ručně přidané položky určuje sazbu DPH i řádek na dokladu; bez volby se počítá jako dřív 21 % */
+var XT={ub:['Ubytování',12,'ub'],ji:['Jídlo',12,'ob'],os:['Ostatní',21,'x']};
+function xT(x){return XT[x.t]||null;}
+function xName(x){return String(x.name||'').trim()||(xT(x)&&x.t!=='os'?XT[x.t][0]:'Další položka');}
+function xDph(x){var t=xT(x);return t?t[0]+' '+t[1]+' %':'DPH 21 %';}
+function xSeg(g,x){var t=xT(x);return '<div class="xt'+(t?'':' un')+'" role="group" aria-label="DPH položky"><b>'+(t?'DPH':'Co to je? (kvůli DPH)')+'</b>'+Object.keys(XT).map(function(k){var on=x.t===k;return '<button class="pill'+(on?' on':'')+'" aria-pressed="'+on+'"'+(on?' style="background:#3A72AE"':'')+' data-a="xtype" data-p="'+g.id+'|'+x.id+'|'+k+'">'+(on?'✓ ':'')+XT[k][0]+' '+XT[k][1]+' %</button>';}).join('')+'</div>';}
 function billLines(g){
  var lines=[];
  Object.keys(PL).forEach(function(k){var q=(g.bill[k]||0)*(NOMUL[k]?1:g.persons),p=pr(g,k);if(!q||!p)return;lines.push({k:k,key:k,name:PL[k][0],unit:PL[k][1],qty:q,price:p,sum:q*p});});
- (g.extra||[]).forEach(function(x){if(!x.qty||!x.name||!x.price)return;lines.push({k:'x',key:'x:'+x.id,name:x.name,unit:'ks',qty:x.qty,price:x.price||0,sum:x.qty*(x.price||0)});});
+ (g.extra||[]).forEach(function(x){if(!x.qty||!x.price)return;var t=xT(x);lines.push({k:t?t[2]:'x',ex:t?x.t:'',key:'x:'+x.id,name:xName(x),unit:'ks',qty:x.qty,price:x.price||0,sum:x.qty*(x.price||0)});});
  return lines;
 }
 function bkLines(g){return billLines(g).filter(function(l){return isBkLine(g,l.key);});}
@@ -879,7 +891,7 @@ function billBlock(g){
  };
  var curI=(S.billItem||{})[g.id],lines=lineOf('ub')+(xrOf(g)||g.bill.ux?lineOf('ux'):'')+lineOf('pp')+billBubbles(g)+((curI&&PL[curI]&&curI!=='ub'&&curI!=='pp'&&curI!=='ux')?'<div id="bitem_'+g.id+'">'+lineOf(curI)+'</div>':'');
  var ex=(g.extra||[]).map(function(x){
-  return '<div class="line xl"><input class="inp xn" id="xn_'+g.id+'_'+x.id+'" enterkeyhint="done" data-gx="'+g.id+'|'+x.id+'|name" value="'+esc(x.name)+'" placeholder="Název položky" aria-label="Název položky"><span class="pw pc"><input class="inp pi" inputmode="numeric" enterkeyhint="done" aria-label="Cena položky" placeholder="Cena" data-gx="'+g.id+'|'+x.id+'|price" value="'+(x.price?x.price:'')+'"><span class="small">Kč</span></span><span class="pw"><button class="rb minus" aria-label="Méně" data-a="xq" data-p="'+g.id+'|'+x.id+'|-1">−</button><input class="inp qi" inputmode="numeric" enterkeyhint="done" aria-label="Počet kusů" data-gxq="'+g.id+'|'+x.id+'" value="'+x.qty+'"><button class="rb plus" aria-label="Více" data-a="xq" data-p="'+g.id+'|'+x.id+'|1">+</button></span><span class="ls" data-xsum="'+g.id+'|'+x.id+'">'+kc(x.qty*x.price)+'</span><button class="rb rx" aria-label="Smazat položku" data-a="xdel" data-p="'+g.id+'|'+x.id+'">×</button></div>';
+  return '<div class="line xl"><input class="inp xn" id="xn_'+g.id+'_'+x.id+'" enterkeyhint="done" data-gx="'+g.id+'|'+x.id+'|name" value="'+esc(x.name)+'" placeholder="Název položky" aria-label="Název položky"><span class="pw pc"><input class="inp pi" inputmode="numeric" enterkeyhint="done" aria-label="Cena položky" placeholder="Cena" data-gx="'+g.id+'|'+x.id+'|price" value="'+(x.price?x.price:'')+'"><span class="small">Kč</span></span><span class="pw"><button class="rb minus" aria-label="Méně" data-a="xq" data-p="'+g.id+'|'+x.id+'|-1">−</button><input class="inp qi" inputmode="numeric" enterkeyhint="done" aria-label="Počet kusů" data-gxq="'+g.id+'|'+x.id+'" value="'+x.qty+'"><button class="rb plus" aria-label="Více" data-a="xq" data-p="'+g.id+'|'+x.id+'|1">+</button></span><span class="ls" data-xsum="'+g.id+'|'+x.id+'">'+kc(x.qty*x.price)+'</span><button class="rb rx" aria-label="Smazat položku" data-a="xdel" data-p="'+g.id+'|'+x.id+'">×</button>'+xSeg(g,x)+'</div>';
  }).join('');
  var add='';
  return '<div class="bill"><div class="row wrap"><b class="bt">Pobyt a konzumace</b><span class="sp"></span>'+personsRow(g)+'</div><div class="row wrap"><div class="fld" style="width:190px"><label for="gdf_'+g.id+'">Příjezd</label><input class="inp" id="gdf_'+g.id+'" type="date" data-dpk="1" readonly data-gd="'+g.id+'|from" value="'+esc(guestDates(g).from)+'"></div><div class="fld" style="width:190px"><label for="gdt_'+g.id+'">Odjezd</label><input class="inp" id="gdt_'+g.id+'" type="date" data-dpk="1" readonly data-gd="'+g.id+'|to" value="'+esc(guestDates(g).to)+'"></div><span class="small" style="flex:1;min-width:200px">Změna data přepočítá počet nocí a poplatek.'+(g.grp==='indiv'?'':' Platí jen pro tohoto hosta.')+'</span></div>'+(g.grp==='indiv'&&stayOfGuest(g)?roomPanel(stayOfGuest(g),false):'')+(g.grp==='indiv'?'':xroomRow(g))+'<div class="small">Ceník: <b>'+esc(listFor(g).name)+'</b>. Počty i ceny jdou u tohoto hosta přepsat. Ubytování a strava se násobí počtem osob, poplatek a další položky ne.</div>'+lines+'<div class="small">Místní poplatek se neplatí za děti do 18 let a osoby nad 70 let: snižte počet.</div>'+ex+add+'<div class="tot"><span>Celkem</span><b data-total="'+g.id+'">'+kc(total(g))+'</b></div></div>';
@@ -1104,10 +1116,16 @@ function payPanel(g){
  h+='<div class="row wrap actrow">'+(m==='booking'?'':'<button class="btn big '+(mailed?'green':'teal')+'" data-a="doMail" data-p="'+g.id+'">'+(S.mailBusy===g.id?'Chvilku…':(mailed?'Potvrzení odesláno ✓ (poslat znovu)':(split?'Poslat potvrzení o doplatku e-mailem':'Poslat potvrzení platby e-mailem')))+'</button>')+'<button class="btn big" style="background:'+(eetNA||EET.cfg.mode==='off'||es==='before'?'#9AA3B5':(es==='ok'?'#37855A':(es==='err'?'#9C3B37':'#BC4B47')))+'" data-a="eetPay" data-p="'+g.id+'">'+(eetNA?'EET se netýká':(EET.cfg.mode==='off'?'EET vypnuto':(es==='before'?'EET ještě neplatí':(es==='ok'?'EET odesláno ✓':(es==='err'?'Chyba EET – zkusit znovu':(es==='wait'?'EET čeká na odeslání':'EET: po zaplacení samo'))))))+(EET.cfg.mode==='playground'&&!eetNA?' (zkouška)':'')+'</button></div></div>';
  return h;
 }
+/* oprava DPH u ručních položek i po zaplacení (částka se nemění) */
+function xFix(g){
+ var l=(g.extra||[]).filter(function(x){return x.qty>0&&x.price>0&&!isBkLine(g,'x:'+x.id);});if(!l.length)return '';
+ var k='xv:'+g.id,o=isOpen(k,false);
+ return (o?l.map(function(x){return '<div class="srow" style="flex-direction:column;align-items:stretch;gap:6px"><span>'+esc(xName(x))+'</span>'+xSeg(g,x)+'</div>';}).join(''):'')+'<button class="btn yellow sedit" '+tg(k,false)+'>'+(o?'▲ Hotovo':'✏ Opravit DPH u přidaných položek')+'</button>';
+}
 function billSummary(g){
  var kb='pb:'+g.id,ob=isOpen(kb,false);
  var rows=Object.keys(PL).filter(function(k){return (g.bill[k]||0)>0&&(lineSum(g,k)>0||isBkLine(g,k));}).map(function(k){var bk=isBkLine(g,k);return '<div class="srow"><span>'+PL[k][0]+'<small>'+(bk?'platí Booking':g.bill[k]+' × '+pr(g,k)+' Kč')+'</small></span><b>'+kc(lineSum(g,k))+'</b></div>';}).join('');
- var ex=(g.extra||[]).filter(function(x){return x.qty>0&&x.price>0;}).map(function(x){return '<div class="srow"><span>'+esc(x.name||'Další položka')+'<small>'+(isBkLine(g,'x:'+x.id)?'platí Booking':x.qty+' × '+x.price+' Kč')+'</small></span><b>'+kc(isBkLine(g,'x:'+x.id)?0:x.qty*x.price)+'</b></div>';}).join('');
+ var ex=(g.extra||[]).filter(function(x){return x.qty>0&&x.price>0;}).map(function(x){return '<div class="srow"><span>'+esc(xName(x))+'<small>'+(isBkLine(g,'x:'+x.id)?'platí Booking':x.qty+' × '+x.price+' Kč · '+xDph(x))+'</small></span><b>'+kc(isBkLine(g,'x:'+x.id)?0:x.qty*x.price)+'</b></div>';}).join('');
  return '<div class="psum"><div class="stit">Účet hosta</div>'+(rows+ex||'<div class="srow"><span>Zatím žádné položky</span></div>')+'<div class="stot"><span>Celkem</span><b data-total="'+g.id+'">'+kc(total(g))+'</b></div>'+
   (g.paid?'':(ob?'':billBubbles(g))+'<button class="btn yellow sedit" data-a="tog" data-p="'+kb+'" data-d="0">'+(ob?'▲ Skrýt úpravy účtu':'✏ Upravit účet (počty, ceny, data)')+'</button>')+'</div>'+((ob&&!g.paid)?billBlock(g):'');
 }
@@ -1137,7 +1155,7 @@ function guestDataBlock(g){
 function guestMiss(g){var miss=[];if(!g.email)miss.push('e-mail');if(!g.phone)miss.push('telefon');if(!g.addr)miss.push('adresa');if(!g.doc)miss.push('doklad');if(!g.born)miss.push('narození');return miss;}
 function billRowsHtml(g){
  var rows=Object.keys(PL).filter(function(k){return (g.bill[k]||0)>0&&(lineSum(g,k)>0||isBkLine(g,k));}).map(function(k){var bk=isBkLine(g,k);return '<div class="srow"><span>'+PL[k][0]+'<small>'+(bk?'platí Booking':g.bill[k]+' × '+pr(g,k)+' Kč')+'</small></span><b>'+kc(lineSum(g,k))+'</b></div>';}).join('');
- var ex=(g.extra||[]).filter(function(x){return x.qty>0&&x.price>0;}).map(function(x){return '<div class="srow"><span>'+esc(x.name||'Další položka')+'<small>'+(isBkLine(g,'x:'+x.id)?'platí Booking':x.qty+' × '+x.price+' Kč')+'</small></span><b>'+kc(isBkLine(g,'x:'+x.id)?0:x.qty*x.price)+'</b></div>';}).join('');
+ var ex=(g.extra||[]).filter(function(x){return x.qty>0&&x.price>0;}).map(function(x){return '<div class="srow"><span>'+esc(xName(x))+'<small>'+(isBkLine(g,'x:'+x.id)?'platí Booking':x.qty+' × '+x.price+' Kč · '+xDph(x))+'</small></span><b>'+kc(isBkLine(g,'x:'+x.id)?0:x.qty*x.price)+'</b></div>';}).join('');
  return {html:rows+ex,n:(rows+ex).split('class="srow"').length-1};
 }
 var PM_TITLE={bill:['🧾 Účet hosta','#3A72AE'],edit:['✏ Upravit účet','#F2C14E'],data:['👤 Údaje hosta','#2D4F75'],pay:['💳 Platba','#37855A']};
@@ -1146,10 +1164,10 @@ function payPage(g){
  function sec(k,ico,ttl,sub,bg,fg,cls,inner){return '<section class="psec '+(cls||'')+'" style="border-color:'+bg+'"><div class="psh" style="background:'+bg+';color:'+fg+'"><span class="pti" aria-hidden="true">'+ico+'</span><b>'+ttl+'</b><small>'+sub+'</small></div><div class="psb">'+inner+'</div></section>';}
  var head='<div class="card pphead"><button class="btn yellow payback" data-a="payBack">‹ Zpět</button><span class="av" style="background:'+grpColor(g.grp)+'">'+esc(initials(g.name))+'</span><span class="gtxt" style="flex:1;min-width:0"><b style="font-size:24px">'+esc(dn(g.name))+'</b><small>'+esc(grpName(g.grp))+(g.grp==='indiv'&&stayOfGuest(g)?' · '+rangeTxt(stayOfGuest(g).from,stayOfGuest(g).to)+' · '+persTxt(g.persons):'')+(gone?' · odjezd '+dmy(guestDates(g).to):'')+'</small></span>'+(m?'<span class="tag" style="background:'+m[2]+';color:#243047">✓ '+paidLabel(g)+'</span>':bkTag(g))+'</div>';
  var billIn='<div class="psum"><div class="stit">Účet hosta</div>'+(br.html||'<div class="srow"><span>Zatím žádné položky</span></div>')+'<div class="stot"><span>Celkem</span><b data-total="'+g.id+'">'+kc(sum)+'</b></div></div>';
- var editIn=g.paid?'<div class="note y" style="font-size:17px">Účet je už zaplacený, proto se nedá měnit. Kdyby se platba udála omylem, vraťte ji v části Platba.</div>':'<div class="row" style="justify-content:space-between;font-size:20px;font-weight:900;padding:2px 6px"><span>Celkem</span><b data-total="'+g.id+'">'+kc(sum)+'</b></div>'+billBlock(g);
+ var editIn=g.paid?'<div class="note y" style="font-size:17px">Účet je už zaplacený, proto se ceny a počty nedají měnit. Kdyby se platba udála omylem, vraťte ji v části Platba.</div>'+xFix(g):'<div class="row" style="justify-content:space-between;font-size:20px;font-weight:900;padding:2px 6px"><span>Celkem</span><b data-total="'+g.id+'">'+kc(sum)+'</b></div>'+billBlock(g);
  var tiles='<div class="pgrid"><div class="pc2">'+
   sec('bill','🧾','Účet hosta',kc(sum)+' · '+br.n+' '+pl(br.n,'položka','položky','položek'),'#3A72AE','#fff','',billIn)+
-  sec('edit','✏','Upravit účet',g.paid?'🔒 zaplaceno, nejde měnit':'počty, ceny, data','#F2C14E','#243047','',editIn)+
+  sec('edit','✏','Upravit účet',g.paid?'🔒 zaplaceno, ceny nejde měnit':'počty, ceny, data','#F2C14E','#243047','',editIn)+
   '</div><div class="pc2">'+
   sec('data','👤','Údaje hosta',(miss.length?'⚠ chybí: '+miss.join(', '):'vše vyplněno ✓')+(n?' · +'+n+' '+pl(n,'osoba','osoby','osob'):''),'#2D4F75','#fff','',guestDataBody(g)+compBlock(g))+
   sec('pay',g.paid?'✅':'💳','Platba',g.paid?'Zaplaceno · '+paidLabel(g):'⏳ Čeká se · K úhradě '+kc(due(g)),'#37855A','#fff',g.paid?'':'pulse',payPanel(g))+
@@ -1304,7 +1322,7 @@ function rvLabel(){var r=rvRange(),P=S.rvP||'month';if(!r)return 'vyplňte obě 
 function payBreak(p){
  var g=G(p.gid);if(!g||g.test)return null;
  var rd=receiptData(g,p.method==='booking'?p:null),duzp=rd.to||p.date,o={p:p,g:g,rates:{},exempt:0,total:0,items:[]};
- rd.lines.forEach(function(l){var r=vatRate(l.k,duzp);o.total+=l.sum;if(r===null)o.exempt+=l.sum;else o.rates[r]=(o.rates[r]||0)+l.sum;o.items.push({name:l.k==='x'?'Ostatní: '+l.name:((l.k==='sn'||l.k==='ob'||l.k==='ve')?'Strava':l.name),qty:l.qty,rate:r,sum:l.sum});});
+ rd.lines.forEach(function(l){var r=vatRate(l.k,duzp);o.total+=l.sum;if(r===null)o.exempt+=l.sum;else o.rates[r]=(o.rates[r]||0)+l.sum;o.items.push({name:l.k==='x'?'Ostatní: '+l.name:l.ex==='ub'?'Ubytování: '+l.name:((l.k==='sn'||l.k==='ob'||l.k==='ve')?'Strava':l.name),qty:l.qty,rate:r,sum:l.sum});});
  o.det={};Object.keys(o.rates).forEach(function(r){var gr=o.rates[r],b=r2(gr/(1+r/100));o.det[r]={gross:gr,base:b,vat:r2(gr-b)};});
  return o;
 }
@@ -1399,7 +1417,7 @@ function vTrzby(){
   fold('rvf','Filtry','skupina a způsob platby',  '<div class="row wrap"><span class="small b">Skupina:</span>'+gch.map(function(c){return chip(esc(c[1]),'rvG',c[0],f===c[0],c[2]);}).join('')+'</div><div class="row wrap"><span class="small b">Platba:</span>'+mch.map(function(c){return chip(c[1],'rvM',c[0],mt===c[0],c[2]);}).join('')+'</div>',false,'#3A72AE')+'</div>'+
   '<div class="card" style="background:#37855A;color:#fff"><span style="font-size:16px;font-weight:800">Tržby celkem · '+esc(rvLabel())+'</span><b style="font-size:38px;font-weight:900">'+kc(T.total)+'</b><span style="font-size:16px;font-weight:800">'+n+' '+pl(n,'platba','platby','plateb')+' · základ '+kc(base)+' · DPH '+kc(vat)+' · místní poplatek '+kc(T.exempt)+'</span></div>'+
   (mt==='all'?expectBlock(T.total):'')+
-  (n?'<div class="card">'+vatTab+'</div>'+fold('rvi','Rozpis podle položek',D.items.length+' '+pl(D.items.length,'položka','položky','položek'),itTab,false,'#2D4F75')+fold('rvm','Podle způsobu platby','',mtTab,false,'#3A72AE')+fold('rvl','Jednotlivé platby',n+'',list,false,'#3A72AE')+'<div class="card">'+ex+'<span class="small">Sazby DPH: ubytování (i extra pokoj), jídlo a pes 12 %, káva 21 % (od 1. 1. 2027 12 %), ostatní položky 21 %; místní poplatek je mimo DPH. Ceny jsou s DPH, základ a daň se dopočítají. Tržby se berou podle data přijetí platby.</span></div>':'<div class="note p" style="text-align:center">V tomto období a výběru není žádná platba.</div>')+docsBlock()+'</div>';
+  (n?'<div class="card">'+vatTab+'</div>'+fold('rvi','Rozpis podle položek',D.items.length+' '+pl(D.items.length,'položka','položky','položek'),itTab,false,'#2D4F75')+fold('rvm','Podle způsobu platby','',mtTab,false,'#3A72AE')+fold('rvl','Jednotlivé platby',n+'',list,false,'#3A72AE')+'<div class="card">'+ex+'<span class="small">Sazby DPH: ubytování (i extra pokoj), jídlo a pes 12 %, káva 21 % (od 1. 1. 2027 12 %), ručně přidané položky podle volby (Ubytování a Jídlo 12 %, Ostatní 21 %); místní poplatek je mimo DPH. Ceny jsou s DPH, základ a daň se dopočítají. Tržby se berou podle data přijetí platby.</span></div>':'<div class="note p" style="text-align:center">V tomto období a výběru není žádná platba.</div>')+docsBlock()+'</div>';
 }
 function rvExport(){
  var D=rvData(),T=D.tot,rows=[],E=['','','','',''];
@@ -2347,6 +2365,9 @@ A.bill=function(p){var a=p.split('|'),g=G(a[0]);g.bill[a[1]]=Math.max(0,(g.bill[
 A.setHere=function(p){var a=p.split('|');G(a[0]).here=a[1]==='1';};
 A.resetPrice=function(p){var a=p.split('|'),g=G(a[0]);ask('Vrátit cenu hosta „'+dn(g.name)+'“ na hodnotu z ceníku? Ručně upravená cena se přepíše.','Ano, vrátit cenu',function(){if(g.price)delete g.price[a[1]];syncPay(g);});};
 A.xdel=function(p){var a=p.split('|'),g=G(a[0]);var x0=(g.extra||[]).filter(function(x){return x.id===a[1];})[0];ask('Smazat položku „'+(x0&&x0.name?x0.name:'bez názvu')+'“ z účtu hosta „'+dn(g.name)+'“?','Ano, smazat položku',function(){g.extra=(g.extra||[]).filter(function(x){return x.id!==a[1];});syncPay(g);});};
+/* DPH ruční položky jde změnit i po zaplacení; na už vydaný doklad se jen upozorní */
+A.xtype=function(p){var a=p.split('|'),g=G(a[0]),x=g&&(g.extra||[]).filter(function(e){return e.id===a[1];})[0];if(!x||!XT[a[2]]||x.t===a[2])return;x.t=a[2];
+ if(docList(true).some(function(d){return d.gid===g.id&&d.docno&&!d.storno;}))toast('Uloženo. Pozor: hostovi už byl vydán doklad se starým DPH. V Tržbách ho stornujte a pošlete nový.');else toast('Uloženo: '+xDph(x));};
 A.xq=function(p){var a=p.split('|'),g=G(a[0]),x=(g.extra||[]).filter(function(e){return e.id===a[1];})[0];if(x)x.qty=Math.max(1,(x.qty||1)+Number(a[2]));syncPay(g);};
 /* platba */
 /* ---------- Online check-in (host vyplní údaje předem přes odkaz) ---------- */
